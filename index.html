@@ -1,0 +1,247 @@
+Được nha, bạn tự làm được mà không cần mình. Bạn sao chép code ở cuối tin nhắn (đúng code trong file `index.html` lúc nãy), rồi làm theo **một trong hai cách**.
+
+**Cách 1: Chạy trên máy tính (nhanh nhất)**
+1. Mở **Notepad** và dán code vào.
+2. Chọn **File → Save as**, đặt tên `index.html`, mục "Save as type" chọn **All files**, Encoding chọn **UTF-8**.
+3. Nhấp đúp vào file vừa lưu (nên mở bằng Microsoft Edge để dễ có giọng đọc tiếng Việt) và cho phép dùng camera.
+
+Nếu dùng máy Mac, mở TextEdit, chọn **Format → Make Plain Text** trước khi dán.
+
+**Cách 2: Có link web để gửi người khác, mở được trên điện thoại (miễn phí)**
+1. Tạo tài khoản ở **github.com**.
+2. Bấm dấu **+ → New repository**, đặt tên `thu-ngu`, chọn **Public**, rồi bấm **Create repository**.
+3. Bấm dòng chữ **creating a new file**, đặt tên `index.html`, dán code vào, rồi bấm **Commit changes**.
+4. Vào **Settings → Pages**, ở mục **Branch** chọn **main** rồi bấm **Save**.
+5. Chờ vài phút, trang của bạn sẽ có link dạng `https://<tên-tài-khoản>.github.io/thu-ngu/`.
+
+**Gắn mô hình:** dán link Teachable Machine vào ô trên trang. Để khỏi nhập lại mỗi lần, bạn dán link vào giữa hai dấu ngoặc kép ở dòng `const MODEL_URL = "";` trước khi lưu. Chưa có mô hình thì bạn vẫn bấm được 4 câu để thử giọng đọc.
+
+**Code** (bấm nút sao chép ở góc khung):
+
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bàn Tay Biết Nói – Dịch cử chỉ thành lời</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f6;--card:#fff;--ink:#12324a;--soft:#4d6b7d;--teal:#0b7a75;--on:#fff;--sun:#ffb703;--line:#cfe0e3}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1f2b;--card:#172d3c;--ink:#eef6f6;--soft:#a9c3cf;--teal:#4fd1c5;--on:#06201f;--line:#2b4759}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Be Vietnam Pro',system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:20px 16px 40px}
+h1{margin:0;font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800}
+p{margin:6px 0}.soft{color:var(--soft)}
+.setup{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+input[type=url]{flex:1 1 260px;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+button{font:inherit;cursor:pointer}
+#start{padding:12px 22px;border:0;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:12px 0}
+canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:block}
+.bubble{background:var(--card);border:3px solid var(--teal);border-radius:28px 28px 28px 4px;padding:24px;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:280px}
+#say{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:18px 0 6px}
+#fill{height:100%;width:0;background:var(--sun)}
+.signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.signs button{text-align:left;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.signs button.active{border-color:var(--sun);border-width:4px;padding:12px}
+.signs b{display:block}.signs small{display:block;color:var(--soft)}
+details{margin-top:20px}summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>Bàn Tay Biết Nói</h1>
+  <p class="soft">Giữ cử chỉ trước camera khoảng 1 giây, máy sẽ nói thay bạn.</p>
+
+  <div class="setup">
+    <input type="url" id="url" aria-label="Link mô hình Teachable Machine" placeholder="Dán link mô hình: https://teachablemachine.withgoogle.com/models/…/">
+    <button id="start">Bật camera</button>
+  </div>
+  <p id="status" role="status">Chưa bật camera. Bạn có thể bấm các câu bên dưới để nói ngay.</p>
+  <label><input type="checkbox" id="sound" checked> Đọc thành tiếng</label>
+  <p id="voiceNote" class="soft"></p>
+
+  <div class="stage">
+    <canvas id="cam" width="400" height="400" aria-label="Hình từ camera"></canvas>
+    <div class="bubble">
+      <div id="say" aria-live="assertive">Xin mời ra dấu</div>
+      <div class="bar"><div id="fill"></div></div>
+      <div id="guess" class="soft">Đang chờ cử chỉ</div>
+    </div>
+  </div>
+
+  <div class="signs" id="signs"></div>
+  <p class="soft">Muốn nói lại cùng một câu, hãy hạ tay xuống rồi ra dấu lần nữa.</p>
+
+  <details>
+    <summary>Cách tạo mô hình</summary>
+    <ol>
+      <li>Vào teachablemachine.withgoogle.com, chọn <b>Image Project</b> (nhận rõ ngón tay hơn Pose).</li>
+      <li>Tạo 5 lớp đúng tên: Xin_chao, Cam_on, Can_giup_do, Dong_y, Nen_khong_giao_tiep.</li>
+      <li>Chụp 150–300 ảnh mỗi lớp, nhiều người, nhiều góc và ánh sáng. Lớp "Nền" gồm cảnh trống, ngồi yên, tay đang di chuyển.</li>
+      <li>Bấm Train Model → Export Model → Upload my model, rồi sao chép link.</li>
+    </ol>
+  </details>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8.6/dist/teachablemachine-pose.min.js"></script>
+<script>
+// ====== CẤU HÌNH ======
+const MODEL_URL = "";        // Dán link mô hình vào đây để khỏi nhập lại
+const THRESHOLD = 0.85;      // Độ tin cậy tối thiểu
+const HOLD_MS = 1200;        // Thời gian giữ cử chỉ
+const BACKGROUND = "Nen_khong_giao_tiep";
+const SIGNS = {
+  Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn."],
+  Cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!"],
+  Can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?"],
+  Dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý."]
+};
+
+const $ = id => document.getElementById(id);
+const ctx = $("cam").getContext("2d");
+const video = document.createElement("video");
+video.muted = true; video.playsInline = true;
+let model, isPose, stream, running = false;
+let candidate = null, since = 0, spoken = null;
+$("url").value = MODEL_URL;
+
+// ====== GIỌNG NÓI ======
+function viVoice(){
+  return window.speechSynthesis && speechSynthesis.getVoices()
+    .find(v => v.lang.toLowerCase().startsWith("vi"));
+}
+function checkVoice(){
+  if (!window.speechSynthesis)
+    $("voiceNote").textContent = "Trình duyệt này không đọc được thành tiếng, chỉ hiện chữ.";
+  else if (speechSynthesis.getVoices().length)
+    $("voiceNote").textContent = viVoice() ? "" :
+      "Máy chưa có giọng tiếng Việt. Hãy thử Microsoft Edge hoặc cài thêm giọng đọc.";
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = checkVoice;
+checkVoice();
+
+function announce(key){
+  const text = SIGNS[key][1];
+  $("say").textContent = text;
+  if (navigator.vibrate) navigator.vibrate(150);
+  if (!$("sound").checked || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "vi-VN";
+  const v = viVoice(); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+for (const [key, [name, text]] of Object.entries(SIGNS)){
+  const b = document.createElement("button");
+  b.id = key;
+  b.innerHTML = `<b>${name}</b><small>${text}</small>`;
+  b.onclick = () => announce(key);
+  $("signs").append(b);
+}
+
+// ====== CAMERA + NHẬN DIỆN ======
+function draw(){
+  const w = video.videoWidth, h = video.videoHeight, s = Math.min(w, h);
+  ctx.save();
+  ctx.translate(400, 0); ctx.scale(-1, 1);   // lật gương giống Teachable Machine
+  ctx.drawImage(video, (w-s)/2, (h-s)/2, s, s, 0, 0, 400, 400);
+  ctx.restore();
+}
+
+async function predict(){
+  const canvas = $("cam");
+  if (!isPose) return model.predict(canvas);
+  const { posenetOutput } = await model.estimatePose(canvas);
+  return model.predict(posenetOutput);
+}
+
+function decide(results){
+  const best = results.reduce((a, b) => b.probability > a.probability ? b : a);
+  const label = best.className.trim();
+  const sure = best.probability >= THRESHOLD;
+  const sign = sure && SIGNS[label] ? label : null;
+  const now = performance.now();
+
+  if (sure && label === BACKGROUND) spoken = null;
+  if (sign !== candidate){ candidate = sign; since = now; }
+
+  const progress = sign ? Math.min(1, (now - since) / HOLD_MS) : 0;
+  $("fill").style.width = progress * 100 + "%";
+  $("guess").textContent = sign
+    ? `${SIGNS[sign][0]} (${Math.round(best.probability * 100)}%)`
+    : "Đang chờ cử chỉ";
+  for (const b of $("signs").children) b.classList.toggle("active", b.id === sign);
+
+  if (progress === 1 && sign !== spoken){ spoken = sign; announce(sign); }
+}
+
+async function loop(){
+  if (!running) return;
+  try {
+    draw();
+    const results = await predict();
+    if (running) decide(results);
+  } catch (e) {
+    stop("Lỗi khi nhận diện: " + e.message);
+    return;
+  }
+  requestAnimationFrame(loop);
+}
+
+function stop(message){
+  running = false;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $("start").textContent = "Bật camera";
+  $("fill").style.width = "0";
+  $("status").textContent = message;
+}
+
+$("start").onclick = async () => {
+  if (running) return stop("Đã tắt camera.");
+  // Mở khóa âm thanh trên điện thoại (phải gọi ngay khi người dùng bấm)
+  if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+
+  let url = $("url").value.trim();
+  if (!url) return $("status").textContent = "Hãy dán link mô hình Teachable Machine trước.";
+  if (!url.endsWith("/")) url += "/";
+  $("start").disabled = true;
+  try {
+    $("status").textContent = "Đang tải mô hình…";
+    const res = await fetch(url + "metadata.json");
+    if (!res.ok) throw new Error("link mô hình không đúng");
+    isPose = /pose/i.test((await res.json()).packageName);
+    model = await (isPose ? tmPose : tmImage).load(url + "model.json", url + "metadata.json");
+
+    const labels = model.getClassLabels().map(l => l.trim());
+    const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !labels.includes(k));
+
+    $("status").textContent = "Đang mở camera…";
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    video.srcObject = stream;
+    await video.play();
+
+    running = true; candidate = spoken = null;
+    $("start").textContent = "Tắt camera";
+    $("status").textContent = missing.length
+      ? "Đang nhận diện, nhưng mô hình thiếu lớp: " + missing.join(", ")
+      : "Đang nhận diện. Hãy ra dấu.";
+    loop();
+  } catch (e) {
+    stop("Không khởi động được: " + e.message + ". Kiểm tra link và quyền camera.");
+  } finally {
+    $("start").disabled = false;
+  }
+};
+</script>
+</body>
+</html>
+```
