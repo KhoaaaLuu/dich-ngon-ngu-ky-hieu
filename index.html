@@ -28,6 +28,7 @@ canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:bloc
 .signs button{text-align:left;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .signs button.active{border-color:var(--sun);border-width:4px;padding:12px}
 .signs b{display:block}.signs small{display:block;color:var(--soft)}
+.signs button img{width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px;display:block}
 details{margin-top:20px}summary{cursor:pointer;font-weight:600}
 </style>
 </head>
@@ -77,10 +78,10 @@ const THRESHOLD = 0.85;      // Độ tin cậy tối thiểu
 const HOLD_MS = 1200;        // Thời gian giữ cử chỉ
 const BACKGROUND = "Nen_khong_giao_tiep";
 const SIGNS = {
-  Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn."],
-  Cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!"],
-  Can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?"],
-  Dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý."]
+  Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "xin chào.jpg"],
+  Cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "cảm ơn.jpg"],
+  Can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "cần giúp đỡ.PNG"],
+  Dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "đồng ý.jpg"]
 };
 
 const $ = id => document.getElementById(id);
@@ -118,10 +119,10 @@ function announce(key){
   speechSynthesis.speak(u);
 }
 
-for (const [key, [name, text]] of Object.entries(SIGNS)){
+for (const [key, [name, text, img]] of Object.entries(SIGNS)){
   const b = document.createElement("button");
   b.id = key;
-  b.innerHTML = `<b>${name}</b><small>${text}</small>`;
+  b.innerHTML = `<img src="${encodeURI(img)}" alt="${name}"><b>${name}</b><small>${text}</small>`;
   b.onclick = () => announce(key);
   $("signs").append(b);
 }
