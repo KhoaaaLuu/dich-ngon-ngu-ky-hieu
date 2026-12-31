@@ -4,38 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bàn Tay Biết Nói – Dịch cử chỉ thành lời</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef6f6;--card:#fff;--ink:#12324a;--soft:#4d6b7d;--teal:#0b7a75;--on:#fff;--sun:#ffb703;--line:#cfe0e3}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1f2b;--card:#172d3c;--ink:#eef6f6;--soft:#a9c3cf;--teal:#4fd1c5;--on:#06201f;--line:#2b4759}}
+:root{--bg:#eef6f6;--card:#fff;--ink:#12324a;--soft:#4d6b7d;--teal:#0b7a75;--on:#fff;--sun:#ffb703;--line:#cfe0e3;--err:#b42318}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1f2b;--card:#172d3c;--ink:#eef6f6;--soft:#a9c3cf;--teal:#4fd1c5;--on:#06201f;--line:#2b4759;--err:#f97066}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Be Vietnam Pro',system-ui,sans-serif}
 main{max-width:1000px;margin:auto;padding:20px 16px 40px}
 h1{margin:0;font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800}
-p{margin:6px 0}.soft{color:var(--soft)}
+p{margin:6px 0}
+.soft{color:var(--soft)}
+.err{color:var(--err);font-weight:600}
 .setup{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
 .opts{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0}
 button{font:inherit;cursor:pointer}
 #start{padding:12px 28px;border:0;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;font-size:1.05rem}
+#start:disabled{opacity:.6;cursor:wait}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:12px 0}
 canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:block}
 .bubble{background:var(--card);border:3px solid var(--teal);border-radius:28px 28px 28px 4px;padding:24px;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:280px}
 #say{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:18px 0 6px}
-#fill{height:100%;width:0;background:var(--sun)}
-.bars{margin-top:14px;text-align:left;font-size:0.85rem;display:flex;flex-direction:column;gap:4px}
+#fill{height:100%;width:0;background:var(--sun);transition:width 80ms linear}
+.bars{margin-top:14px;text-align:left;font-size:0.85rem;display:flex;flex-direction:column;gap:5px}
 .bars .row{display:flex;align-items:center;gap:8px}
-.bars .name{width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+.bars .name{width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
 .bars .track{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
-.bars .meter{height:100%;width:0;background:var(--teal)}
+.bars .meter{height:100%;width:0;background:var(--teal);transition:width 100ms linear}
 .bars .pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
 .signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .signs button{text-align:left;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .signs button.active{border-color:var(--sun);border-width:4px;padding:12px}
-.signs b{display:block}.signs small{display:block;color:var(--soft)}
-.signs button img{width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px;display:block}
-details{margin-top:20px}summary{cursor:pointer;font-weight:600}
+.signs b{display:block}
+.signs small{display:block;color:var(--soft)}
+.signs button img{width:100%;height:150px;object-fit:cover;object-position:center;border-radius:8px;margin-bottom:8px;display:block;background:var(--line)}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -44,7 +51,7 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
   <p class="soft">Bấm nút bật camera rồi giữ cử chỉ khoảng 1 giây, máy sẽ nói thay bạn.</p>
 
   <div class="setup">
-    <button id="start">Bật camera</button>
+    <button id="start" type="button">Bật camera</button>
   </div>
   <p id="status" role="status">Chưa bật camera. Bạn có thể bấm các câu bên dưới để nói ngay.</p>
   <div class="opts">
@@ -69,7 +76,7 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
   <details>
     <summary>Cách cập nhật mô hình</summary>
     <ol>
-      <li>Mở dự án trên teachablemachine.withgoogle.com và thêm đều ~150 ảnh/lớp (cùng 1 nền & ánh sáng) cho đủ 5 lớp: Xin_chao, Cam_on, Can_giup_do, Dong_y, Nen_khong_giao_tiep.</li>
+      <li>Mở dự án trên teachablemachine.withgoogle.com và thêm đều ~150 ảnh/lớp (cùng 1 nền &amp; ánh sáng) cho đủ 5 lớp: <code>Xin_chao</code>, <code>Cam_on</code>, <code>Can_giup_do</code>, <code>Dong_y</code>, <code>Nen_khong_giao_tiep</code>.</li>
       <li>Bấm Train Model → Export Model → Update my cloud model.</li>
       <li>Web sẽ tự dùng bản mô hình mới mà không cần sửa lại link.</li>
     </ol>
@@ -84,7 +91,10 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
 const MODEL_URL = "https://teachablemachine.withgoogle.com/models/ouJ-KHLwX/";
 const THRESHOLD = 0.70;      // Độ tin cậy tối thiểu (70%) để tránh đoán nhầm
 const HOLD_MS = 800;         // Thời gian giữ cử chỉ (0,8 giây)
+const GRACE_MS = 200;        // Cho phép nhiễu nhẹ trong 0,2 giây mà không bị mất thanh tiến trình
+const SMOOTH = 0.35;         // Làm mượt xác suất (0 < SMOOTH <= 1, càng nhỏ càng mượt)
 const BACKGROUND = "nen_khong_giao_tiep";
+
 const SIGNS = {
   xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "Xin_Chao.jpg"],
   cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "Cam_On.jpg"],
@@ -93,7 +103,7 @@ const SIGNS = {
 };
 
 function norm(s){
-  return String(s).toLowerCase()
+  return String(s ?? "").toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/[^a-z0-9]+/g, "_")
@@ -101,157 +111,363 @@ function norm(s){
 }
 
 const $ = id => document.getElementById(id);
-const ctx = $("cam").getContext("2d");
+const canvas = $("cam");
+const ctx = canvas.getContext("2d");
 const video = document.createElement("video");
-video.muted = true; video.playsInline = true;
-let model, isPose, stream, running = false;
-let candidate = null, since = 0, spoken = null, idleSince = 0;
+video.muted = true;
+video.playsInline = true;
+video.autoplay = true;
+video.setAttribute("muted", "");
+video.setAttribute("playsinline", "");
+video.setAttribute("autoplay", "");
+
+let model = null;
+let isPose = false;
+let stream = null;
+let running = false;
+let rafId = 0;
+
+let candidate = null;
+let since = 0;
+let lastMatchAt = 0;
+let spoken = null;
+let idleSince = 0;
+let activeBtnId = null;
+
+let barRefs = [];
+let smoothProbs = [];
+let speakTimer = 0;
+
+function setStatus(msg, isError = false){
+  const el = $("status");
+  el.textContent = msg;
+  el.classList.toggle("err", isError);
+}
 
 // ====== GIỌNG NÓI ======
 function viVoice(){
-  return window.speechSynthesis && speechSynthesis.getVoices()
-    .find(v => v.lang.toLowerCase().startsWith("vi"));
+  if (!window.speechSynthesis) return null;
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => v.lang.toLowerCase() === "vi-vn")
+      || voices.find(v => v.lang.toLowerCase().startsWith("vi"))
+      || null;
 }
+
 function checkVoice(){
-  if (!window.speechSynthesis)
+  if (!window.speechSynthesis){
     $("voiceNote").textContent = "Trình duyệt này không đọc được thành tiếng, chỉ hiện chữ.";
-  else if (speechSynthesis.getVoices().length)
+    return;
+  }
+  const voices = speechSynthesis.getVoices();
+  if (voices.length){
     $("voiceNote").textContent = viVoice() ? "" :
       "Máy chưa có giọng tiếng Việt. Hãy thử Microsoft Edge hoặc cài thêm giọng đọc.";
+  }
 }
-if (window.speechSynthesis) speechSynthesis.onvoiceschanged = checkVoice;
-checkVoice();
+
+if (window.speechSynthesis){
+  speechSynthesis.onvoiceschanged = checkVoice;
+  checkVoice();
+}
+
+function unlockSpeech(){
+  if (!window.speechSynthesis) return;
+  try {
+    const u = new SpeechSynthesisUtterance("");
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  } catch {}
+}
 
 function announce(key){
+  if (!SIGNS[key]) return;
   const text = SIGNS[key][1];
   $("say").textContent = text;
   if (navigator.vibrate) navigator.vibrate(150);
   if (!$("sound").checked || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "vi-VN";
-  const v = viVoice(); if (v) u.voice = v;
-  speechSynthesis.speak(u);
+
+  clearTimeout(speakTimer);
+  const doSpeak = () => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "vi-VN";
+    u.rate = 1.0;
+    const v = viVoice();
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  };
+
+  if (speechSynthesis.speaking || speechSynthesis.pending){
+    speechSynthesis.cancel();
+    speakTimer = setTimeout(doSpeak, 40);
+  } else {
+    doSpeak();
+  }
 }
 
-for (const [key, [name, text, img]] of Object.entries(SIGNS)){
+// Tạo các nút cử chỉ an toàn (không chèn HTML thô từ dữ liệu ngoài)
+for (const [key, [name, text, imgSrc]] of Object.entries(SIGNS)){
   const b = document.createElement("button");
+  b.type = "button";
   b.id = key;
-  b.innerHTML = `<img src="${encodeURI(img)}" alt="${name}"><b>${name}</b><small>${text}</small>`;
+
+  const img = document.createElement("img");
+  img.src = encodeURI(imgSrc);
+  img.alt = name;
+  img.loading = "lazy";
+  img.onerror = () => { img.style.display = "none"; };
+
+  const title = document.createElement("b");
+  title.textContent = name;
+
+  const desc = document.createElement("small");
+  desc.textContent = text;
+
+  b.append(img, title, desc);
   b.onclick = () => announce(key);
   $("signs").append(b);
 }
 
+// ====== THANH XÁC SUẤT (tạo DOM 1 lần để chạy mượt) ======
+function buildBars(labels){
+  const wrap = $("bars");
+  wrap.textContent = "";
+  barRefs = labels.map(label => {
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const name = document.createElement("span");
+    name.className = "name";
+    name.title = label;
+    name.textContent = label;
+
+    const track = document.createElement("span");
+    track.className = "track";
+
+    const meter = document.createElement("span");
+    meter.className = "meter";
+    track.append(meter);
+
+    const pct = document.createElement("span");
+    pct.className = "pct";
+    pct.textContent = "0%";
+
+    row.append(name, track, pct);
+    wrap.append(row);
+    return { meter, pct };
+  });
+  smoothProbs = labels.map(() => 0);
+}
+
+function updateBars(results){
+  for (let i = 0; i < results.length; i++){
+    const ref = barRefs[i];
+    if (!ref) continue;
+    const pct = Math.round(results[i].probability * 100);
+    ref.meter.style.width = pct + "%";
+    ref.pct.textContent = pct + "%";
+  }
+}
+
 // ====== CAMERA + NHẬN DIỆN ======
 function draw(){
-  const w = video.videoWidth, h = video.videoHeight, s = Math.min(w, h);
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  if (!w || !h) return false;
+  const s = Math.min(w, h);
   ctx.save();
   if ($("mirror").checked){
-    ctx.translate(400, 0); ctx.scale(-1, 1);
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
   }
-  ctx.drawImage(video, (w-s)/2, (h-s)/2, s, s, 0, 0, 400, 400);
+  ctx.drawImage(video, (w - s) / 2, (h - s) / 2, s, s, 0, 0, canvas.width, canvas.height);
   ctx.restore();
+  return true;
 }
 
 async function predict(){
-  const canvas = $("cam");
-  if (!isPose) return model.predict(canvas);
+  if (!isPose){
+    return model.predict(canvas);
+  }
   const { posenetOutput } = await model.estimatePose(canvas);
   return model.predict(posenetOutput);
 }
 
-function renderBars(results){
-  $("bars").innerHTML = results.map(r => {
-    const pct = Math.round(r.probability * 100);
-    return `<div class="row"><span class="name" title="${r.className}">${r.className}</span><span class="track"><span class="meter" style="width:${pct}%"></span></span><span class="pct">${pct}%</span></div>`;
-  }).join("");
+function smoothResults(raw){
+  if (smoothProbs.length !== raw.length){
+    smoothProbs = raw.map(r => r.probability);
+  }
+  return raw.map((r, i) => {
+    smoothProbs[i] = smoothProbs[i] * (1 - SMOOTH) + r.probability * SMOOTH;
+    return { className: r.className, probability: smoothProbs[i] };
+  });
 }
 
-function decide(results){
-  renderBars(results);
+function highlightButton(sign){
+  if (sign === activeBtnId) return;
+  if (activeBtnId){
+    const prev = $(activeBtnId);
+    if (prev) prev.classList.remove("active");
+  }
+  if (sign){
+    const next = $(sign);
+    if (next) next.classList.add("active");
+  }
+  activeBtnId = sign;
+}
+
+function decide(rawResults){
+  if (!rawResults || !rawResults.length) return;
+  const results = smoothResults(rawResults);
+  updateBars(results);
+
   const best = results.reduce((a, b) => b.probability > a.probability ? b : a);
-  const rawLabel = best.className.trim();
+  const rawLabel = String(best.className || "").trim();
   const key = norm(rawLabel);
   const pct = Math.round(best.probability * 100);
   const sure = best.probability >= THRESHOLD;
   const sign = sure && SIGNS[key] ? key : null;
   const now = performance.now();
 
-  if (!sign){
-    if (!idleSince) idleSince = now;
-    if ((sure && key === BACKGROUND) || now - idleSince > 1000) spoken = null;
-  } else {
+  if (sign){
     idleSince = 0;
+    lastMatchAt = now;
+    if (sign !== candidate){
+      candidate = sign;
+      since = now;
+    }
+  } else {
+    if (!idleSince) idleSince = now;
+    if ((sure && key === BACKGROUND) || now - idleSince > 1000){
+      spoken = null;
+    }
+    if (candidate && now - lastMatchAt > GRACE_MS){
+      candidate = null;
+    }
   }
 
-  if (sign !== candidate){ candidate = sign; since = now; }
+  const effectiveSign = candidate;
+  const progress = effectiveSign ? Math.min(1, (now - since) / HOLD_MS) : 0;
+  $("fill").style.width = (progress * 100) + "%";
 
-  const progress = sign ? Math.min(1, (now - since) / HOLD_MS) : 0;
-  $("fill").style.width = progress * 100 + "%";
-  $("guess").textContent = sign
-    ? `${SIGNS[sign][0]} (${pct}%)`
-    : (SIGNS[key] ? `Gần giống: ${SIGNS[key][0]} (${pct}%)` : `Đang nhận: ${rawLabel} (${pct}%)`);
-  for (const b of $("signs").children) b.classList.toggle("active", b.id === sign);
+  if (effectiveSign){
+    $("guess").textContent = progress < 1
+      ? `Giữ cử chỉ: ${SIGNS[effectiveSign][0]} (${pct}%)`
+      : `${SIGNS[effectiveSign][0]} (${pct}%)`;
+  } else if (SIGNS[key]){
+    $("guess").textContent = `Gần giống: ${SIGNS[key][0]} (${pct}%)`;
+  } else {
+    $("guess").textContent = `Đang nhận: ${rawLabel} (${pct}%)`;
+  }
 
-  if (progress === 1 && sign !== spoken){ spoken = sign; announce(sign); }
+  highlightButton(effectiveSign);
+
+  if (progress === 1 && effectiveSign !== spoken){
+    spoken = effectiveSign;
+    announce(effectiveSign);
+  }
 }
 
 async function loop(){
   if (!running) return;
   try {
-    draw();
-    const results = await predict();
-    if (running) decide(results);
-  } catch (e) {
-    stop("Lỗi khi nhận diện: " + e.message);
+    if (draw()){
+      const results = await predict();
+      if (running) decide(results);
+    }
+  } catch (e){
+    stop("Lỗi khi nhận diện: " + (e && e.message ? e.message : e), true);
     return;
   }
-  requestAnimationFrame(loop);
+  if (running) rafId = requestAnimationFrame(loop);
 }
 
-function stop(message){
+function stop(message, isError = false){
   running = false;
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null;
+  if (rafId){
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  if (stream){
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+  video.srcObject = null;
+  highlightButton(null);
+  candidate = spoken = null;
+  idleSince = lastMatchAt = 0;
   $("start").textContent = "Bật camera";
   $("fill").style.width = "0";
-  $("status").textContent = message;
+  if (message) setStatus(message, isError);
+}
+
+function friendlyError(e){
+  const name = e && e.name ? e.name : "";
+  if (name === "NotAllowedError" || name === "PermissionDeniedError")
+    return "Bạn chưa cấp quyền camera. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép camera.";
+  if (name === "NotFoundError" || name === "DevicesNotFoundError")
+    return "Không tìm thấy camera trên thiết bị này.";
+  if (name === "NotReadableError" || name === "TrackStartError")
+    return "Camera đang được ứng dụng khác (Zoom, Meet, Zalo...) sử dụng. Hãy tắt bớt rồi thử lại.";
+  return (e && e.message ? e.message : String(e)) + ". Kiểm tra link mô hình và quyền camera.";
 }
 
 $("start").onclick = async () => {
   if (running) return stop("Đã tắt camera.");
-  if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
 
+  if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1"){
+    return setStatus("Trình duyệt chặn camera khi mở trực tiếp bằng file. Hãy mở qua GitHub Pages (https://) hoặc Live Server.", true);
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    return setStatus("Trình duyệt này không hỗ trợ mở camera.", true);
+  }
+
+  unlockSpeech();
   const url = MODEL_URL.endsWith("/") ? MODEL_URL : MODEL_URL + "/";
   $("start").disabled = true;
-  try {
-    $("status").textContent = "Đang tải mô hình…";
-    const res = await fetch(url + "metadata.json");
-    if (!res.ok) throw new Error("link mô hình không đúng");
-    isPose = /pose/i.test((await res.json()).packageName);
-    model = await (isPose ? tmPose : tmImage).load(url + "model.json", url + "metadata.json");
 
-    const labels = model.getClassLabels().map(l => l.trim());
+  try {
+    setStatus("Đang tải mô hình…");
+    const res = await fetch(url + "metadata.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("Không tải được metadata.json (HTTP " + res.status + ")");
+    const meta = await res.json();
+    isPose = /pose/i.test(String(meta.packageName || ""));
+
+    const lib = isPose ? window.tmPose : window.tmImage;
+    if (!lib) throw new Error("Chưa tải xong thư viện AI từ CDN. Hãy kiểm tra mạng và tải lại trang.");
+
+    model = await lib.load(url + "model.json", url + "metadata.json");
+    const labels = model.getClassLabels().map(l => String(l).trim());
+    buildBars(labels);
+
     const normLabels = labels.map(norm);
     const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !normLabels.includes(k));
 
-    $("status").textContent = "Đang mở camera…";
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    setStatus("Đang mở camera…");
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 640 } },
+      audio: false
+    });
     video.srcObject = stream;
     await video.play();
 
-    running = true; candidate = spoken = null; idleSince = 0;
+    running = true;
+    candidate = spoken = null;
+    idleSince = lastMatchAt = 0;
     $("start").textContent = "Tắt camera";
-    $("status").textContent = missing.length
-      ? `Mô hình đang có lớp: [${labels.join(", ")}] — còn thiếu: ${missing.join(", ")}`
-      : "Đang nhận diện. Hãy ra dấu.";
-    loop();
-  } catch (e) {
-    stop("Không khởi động được: " + e.message + ". Kiểm tra link và quyền camera.");
+    setStatus(
+      missing.length
+        ? `Mô hình có lớp: [${labels.join(", ")}] — lưu ý chưa khớp tên: ${missing.join(", ")}`
+        : "Đang nhận diện. Hãy ra dấu."
+    );
+    rafId = requestAnimationFrame(loop);
+  } catch (e){
+    stop("Không khởi động được: " + friendlyError(e), true);
   } finally {
     $("start").disabled = false;
   }
 };
+
+window.addEventListener("pagehide", () => stop(""));
 </script>
 </body>
 </html>
