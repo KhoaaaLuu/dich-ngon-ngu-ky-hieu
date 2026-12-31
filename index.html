@@ -22,23 +22,21 @@ p{margin:6px 0}
 button{font:inherit;cursor:pointer}
 #start{padding:12px 28px;border:0;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;font-size:1.05rem}
 #start:disabled{opacity:.6;cursor:wait}
-.ghost{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:0.9rem}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:12px 0}
 canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:block}
 .bubble{background:var(--card);border:3px solid var(--teal);border-radius:28px 28px 28px 4px;padding:24px;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:280px}
 #say{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:18px 0 6px}
-#fill{height:100%;width:0;background:var(--sun);transition:width 100ms linear}
+#fill{height:100%;width:0;background:var(--sun);transition:width 120ms linear}
 .bars{margin-top:14px;text-align:left;font-size:0.85rem;display:flex;flex-direction:column;gap:5px}
 .bars .row{display:flex;align-items:center;gap:8px}
 .bars .name{width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
 .bars .track{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
-.bars .meter{height:100%;width:0;background:var(--teal);transition:width 100ms linear}
+.bars .meter{height:100%;width:0;background:var(--teal);transition:width 120ms linear}
 .bars .pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
 .tuning{display:flex;flex-wrap:wrap;gap:18px;padding:12px 14px;margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:0.92rem}
 .tuning label{display:flex;flex-direction:column;gap:4px;min-width:200px;flex:1}
-.diag{margin-top:8px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:0.85rem;white-space:pre-wrap;color:var(--soft)}
 .signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px}
 .signs button{text-align:left;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);transition:border-color 120ms}
 .signs button.active{border-color:var(--sun);border-width:4px;padding:12px}
@@ -56,7 +54,6 @@ summary{cursor:pointer;font-weight:600}
 
   <div class="setup">
     <button id="start" type="button">Bật camera</button>
-    <button id="copyDiag" class="ghost" type="button">Sao chép thông tin lỗi</button>
   </div>
   <p id="status" role="status">Chưa bật camera. Bạn có thể bấm các câu bên dưới để nói ngay.</p>
   <div class="opts">
@@ -66,7 +63,7 @@ summary{cursor:pointer;font-weight:600}
   <p id="voiceNote" class="soft"></p>
 
   <div class="stage">
-    <canvas id="cam" width="224" height="224" aria-label="Hình từ camera"></canvas>
+    <canvas id="cam" width="400" height="400" aria-label="Hình từ camera"></canvas>
     <div class="bubble">
       <div id="say" aria-live="assertive">Xin mời ra dấu</div>
       <div class="bar"><div id="fill"></div></div>
@@ -76,41 +73,47 @@ summary{cursor:pointer;font-weight:600}
   </div>
 
   <details>
-    <summary>Chỉnh độ nhạy &amp; kiểm tra kỹ thuật</summary>
+    <summary>Chỉnh độ nhạy (nếu còn hơi nhạy hoặc hơi chậm)</summary>
     <div class="tuning">
       <label>
-        <span>Ngưỡng tin cậy bắt đầu: <b id="thrVal">80%</b></span>
-        <input type="range" id="thrRange" min="60" max="95" step="5" value="80">
+        <span>Ngưỡng tin cậy bắt đầu: <b id="thrVal">70%</b></span>
+        <input type="range" id="thrRange" min="50" max="95" step="5" value="70">
       </label>
       <label>
         <span>Thời gian giữ cử chỉ: <b id="holdVal">1.0 giây</b></span>
-        <input type="range" id="holdRange" min="0.4" max="2.0" step="0.1" value="1.0">
+        <input type="range" id="holdRange" min="0.5" max="2.0" step="0.1" value="1.0">
       </label>
     </div>
-    <div id="diag" class="diag">Chưa có dữ liệu chẩn đoán.</div>
   </details>
 
   <div class="signs" id="signs"></div>
   <p class="soft">Muốn nói lại cùng một câu, hãy hạ tay xuống khoảng 1 giây rồi ra dấu lần nữa.</p>
+
+  <details>
+    <summary>Cách cập nhật mô hình</summary>
+    <ol>
+      <li>Mở dự án trên teachablemachine.withgoogle.com và thêm đều ~150 ảnh/lớp (cùng 1 nền &amp; ánh sáng) cho đủ 5 lớp: <code>Xin_chao</code>, <code>Cam_on</code>, <code>Can_giup_do</code>, <code>Dong_y</code>, <code>Nen_khong_giao_tiep</code>.</li>
+      <li>Bấm Train Model → Export Model → Update my cloud model.</li>
+      <li>Web sẽ tự dùng bản mô hình mới mà không cần sửa lại link.</li>
+    </ol>
+  </details>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8.6/dist/teachablemachine-pose.min.js"></script>
 <script>
-// ====== CẤU HÌNH ======
+// ====== CẤU HÌNH CHỐNG NHẢY ======
 const MODEL_URL = "https://teachablemachine.withgoogle.com/models/ouJ-KHLwX/";
-const PREDICT_INTERVAL_MS = 120; // ~8 lần/giây: ổn định, nhẹ máy
-const WINDOW_SIZE = 7;           // Số khung hình dùng để lọc nhiễu
-const VOTE_MIN = 5;              // Phải chiếm ít nhất 5/7 khung gần nhất
-const MARGIN_MIN = 0.22;         // Lớp #1 phải hơn lớp #2 ít nhất 22%
-const EXIT_DROP = 0.20;          // Ngưỡng thoát thấp hơn ngưỡng vào 20%
-const COOLDOWN_MS = 1500;        // Nghỉ sau khi đọc xong để hạ tay
-const RESET_IDLE_MS = 1000;      // Hạ tay 1s để cho phép đọc lại câu cũ
+const PREDICT_INTERVAL_MS = 100; // Đoán tối đa ~10 lần/giây cho ổn định & đỡ nóng máy
+const WINDOW_SIZE = 8;           // Trung bình trượt trên 8 lần đoán gần nhất (~0,8 giây)
+const MARGIN_MIN = 0.15;         // Lớp #1 phải hơn lớp #2 ít nhất 15% mới nhận
+const EXIT_DROP = 0.18;          // Ngưỡng thoát thấp hơn ngưỡng vào 18% (tránh chớp tắt)
+const COOLDOWN_MS = 1500;        // Nghỉ 1,5 giây sau khi nói xong trước khi nhận câu mới
+const RESET_IDLE_MS = 1000;      // Hạ tay 1 giây thì cho phép nói lại cùng 1 câu
 const BACKGROUND = "nen_khong_giao_tiep";
 
-const TM_IMAGE_CDN = "https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js";
-const TM_POSE_CDN  = "https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8.6/dist/teachablemachine-pose.min.js";
-
-let enterThreshold = 0.80;
+let enterThreshold = 0.70;
 let holdMs = 1000;
 
 const SIGNS = {
@@ -121,16 +124,29 @@ const SIGNS = {
 };
 
 function norm(s){
-  return String(s ?? "").toLowerCase()
+  return String(s == null ? "" : s).toLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
 }
 
+// Khớp linh hoạt tên lớp (nhất là Cần giúp đỡ & Đồng ý)
+function resolveKey(raw){
+  const k = norm(raw);
+  if (SIGNS[k] || k === BACKGROUND) return k;
+  const compact = k.replace(/_/g, "");
+  if (compact.includes("xinchao") || compact.includes("hello")) return "xin_chao";
+  if (compact.includes("camon") || compact.includes("thank")) return "cam_on";
+  if (compact.includes("cangiup") || compact.includes("giupdo") || compact.includes("help")) return "can_giup_do";
+  if (compact.includes("dongy") || compact.includes("agree") || compact === "ok" || compact === "yes") return "dong_y";
+  if (compact.includes("nen") || compact.includes("khonggiaotiep") || compact.includes("background")) return BACKGROUND;
+  return k;
+}
+
 const $ = id => document.getElementById(id);
 const canvas = $("cam");
-const ctx = canvas.getContext("2d", { willReadFrequently: false });
+const ctx = canvas.getContext("2d");
 const video = document.createElement("video");
 video.muted = true;
 video.playsInline = true;
@@ -140,14 +156,12 @@ video.setAttribute("playsinline", "");
 video.setAttribute("autoplay", "");
 
 let model = null;
-let loadedType = null;   // "image" | "pose"
+let isPose = false;
 let stream = null;
 let running = false;
-let predicting = false;
 let timerId = 0;
 
 let probHistory = [];
-let winnerHistory = [];
 let barRefs = [];
 
 let lockedSign = null;
@@ -157,24 +171,8 @@ let idleSince = 0;
 let cooldownUntil = 0;
 let activeBtnId = null;
 let speakTimer = 0;
-let diagData = { status: "Chưa chạy" };
 
-function updateDiag(patch){
-  Object.assign(diagData, patch);
-  $("diag").textContent = Object.entries(diagData)
-    .map(([k, v]) => `${k}: ${v}`)
-    .join("\n");
-}
-
-$("copyDiag").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($("diag").textContent);
-    setStatus("Đã sao chép thông tin chẩn đoán.");
-  } catch {
-    setStatus("Hãy mở mục 'Chỉnh độ nhạy & kiểm tra kỹ thuật' để xem thông tin lỗi.");
-  }
-};
-
+// Thanh chỉnh độ nhạy
 $("thrRange").oninput = e => {
   enterThreshold = Number(e.target.value) / 100;
   $("thrVal").textContent = e.target.value + "%";
@@ -184,37 +182,10 @@ $("holdRange").oninput = e => {
   $("holdVal").textContent = Number(e.target.value).toFixed(1) + " giây";
 };
 
-function setStatus(msg, isError = false){
+function setStatus(msg, isError){
   const el = $("status");
   el.textContent = msg;
-  el.classList.toggle("err", isError);
-}
-
-// Tải script động để tránh xung đột tmImage vs tmPose
-const loadedScripts = new Set();
-function loadScript(src){
-  if (loadedScripts.has(src)) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.async = true;
-    s.onload = () => { loadedScripts.add(src); resolve(); };
-    s.onerror = () => reject(new Error("Không tải được thư viện: " + src));
-    document.head.appendChild(s);
-  });
-}
-
-// Đảm bảo TensorFlow backend ổn định (tự fallback về CPU nếu WebGL lỗi)
-async function ensureBackend(){
-  if (!window.tf) throw new Error("Chưa tải được TensorFlow.js.");
-  try {
-    await tf.setBackend("webgl");
-    await tf.ready();
-  } catch {
-    await tf.setBackend("cpu");
-    await tf.ready();
-  }
-  return tf.getBackend();
+  el.classList.toggle("err", Boolean(isError));
 }
 
 // ====== GIỌNG NÓI ======
@@ -248,7 +219,7 @@ function unlockSpeech(){
     const u = new SpeechSynthesisUtterance("");
     u.volume = 0;
     speechSynthesis.speak(u);
-  } catch {}
+  } catch (err) {}
 }
 
 function announce(key){
@@ -277,7 +248,11 @@ function announce(key){
 }
 
 // Tạo các nút cử chỉ
-for (const [key, [name, text, imgSrc]] of Object.entries(SIGNS)){
+for (const [key, info] of Object.entries(SIGNS)){
+  const name = info[0];
+  const text = info[1];
+  const imgSrc = info[2];
+
   const b = document.createElement("button");
   b.type = "button";
   b.id = key;
@@ -328,7 +303,18 @@ function buildBars(labels){
     return { meter, pct };
   });
   probHistory = [];
-  winnerHistory = [];
+}
+
+function averageResults(raw){
+  probHistory.push(raw.map(r => r.probability));
+  if (probHistory.length > WINDOW_SIZE) probHistory.shift();
+
+  const count = probHistory.length;
+  return raw.map((r, i) => {
+    let sum = 0;
+    for (let j = 0; j < count; j++) sum += probHistory[j][i];
+    return { className: r.className, probability: sum / count };
+  });
 }
 
 function updateBars(results){
@@ -343,8 +329,14 @@ function updateBars(results){
 
 function highlightButton(sign){
   if (sign === activeBtnId) return;
-  if (activeBtnId) $(activeBtnId)?.classList.remove("active");
-  if (sign) $(sign)?.classList.add("active");
+  if (activeBtnId){
+    const prev = $(activeBtnId);
+    if (prev) prev.classList.remove("active");
+  }
+  if (sign){
+    const next = $(sign);
+    if (next) next.classList.add("active");
+  }
   activeBtnId = sign;
 }
 
@@ -365,56 +357,29 @@ function draw(){
 }
 
 async function predict(){
-  if (loadedType === "pose"){
-    const { posenetOutput } = await model.estimatePose(canvas);
-    return model.predict(posenetOutput);
-  }
-  return model.predict(canvas);
-}
-
-function smoothAndVote(raw){
-  // Lọc bỏ giá trị NaN hiếm gặp
-  const clean = raw.map(r => ({
-    className: r.className,
-    probability: Number.isFinite(r.probability) ? r.probability : 0
-  }));
-
-  const topRaw = clean.reduce((a, b) => b.probability > a.probability ? b : a);
-  winnerHistory.push(norm(topRaw.className));
-  if (winnerHistory.length > WINDOW_SIZE) winnerHistory.shift();
-
-  probHistory.push(clean.map(r => r.probability));
-  if (probHistory.length > WINDOW_SIZE) probHistory.shift();
-
-  const count = probHistory.length;
-  const avg = clean.map((r, i) => {
-    let sum = 0;
-    for (let j = 0; j < count; j++) sum += probHistory[j][i];
-    return { className: r.className, probability: sum / count };
-  });
-
-  return avg;
+  if (!isPose) return model.predict(canvas);
+  const { posenetOutput } = await model.estimatePose(canvas);
+  return model.predict(posenetOutput);
 }
 
 function decide(rawResults){
   if (!rawResults || !rawResults.length) return;
-  const results = smoothAndVote(rawResults);
+  const results = averageResults(rawResults);
   updateBars(results);
 
-  if (probHistory.length < Math.min(5, WINDOW_SIZE)){
+  if (probHistory.length < Math.min(4, WINDOW_SIZE)){
     $("guess").textContent = "Đang ổn định khung hình…";
     return;
   }
 
-  const sorted = [...results].sort((a, b) => b.probability - a.probability);
+  const sorted = results.slice().sort((a, b) => b.probability - a.probability);
   const top1 = sorted[0];
   const top2 = sorted[1] || { probability: 0 };
   const margin = top1.probability - top2.probability;
 
   const rawLabel = String(top1.className || "").trim();
-  const key = norm(rawLabel);
+  const key = resolveKey(rawLabel);
   const pct = Math.round(top1.probability * 100);
-  const votes = winnerHistory.filter(k => k === key).length;
   const exitThreshold = Math.max(0.45, enterThreshold - EXIT_DROP);
   const now = performance.now();
 
@@ -422,7 +387,7 @@ function decide(rawResults){
   const isValidSign = Boolean(SIGNS[key]);
 
   if (lockedSign){
-    const currentItem = results.find(r => norm(r.className) === lockedSign);
+    const currentItem = results.find(r => resolveKey(r.className) === lockedSign);
     const currentProb = currentItem ? currentItem.probability : 0;
     const stillHeld = currentProb >= exitThreshold && (key === lockedSign || currentProb >= top1.probability - 0.15);
     if (!stillHeld){
@@ -434,14 +399,16 @@ function decide(rawResults){
     const canEnter = isValidSign
       && top1.probability >= enterThreshold
       && margin >= MARGIN_MIN
-      && votes >= VOTE_MIN
       && now >= cooldownUntil;
 
     if (canEnter){
       lockedSign = key;
       lockSince = now;
       idleSince = 0;
-    } else if (isBg || !isValidSign || top1.probability < exitThreshold){
+    } else if (isBg && top1.probability >= exitThreshold){
+      if (!idleSince) idleSince = now;
+      if (now - idleSince >= RESET_IDLE_MS) spoken = null;
+    } else if (!isValidSign || top1.probability < exitThreshold){
       if (!idleSince) idleSince = now;
       if (now - idleSince >= RESET_IDLE_MS) spoken = null;
     }
@@ -452,12 +419,11 @@ function decide(rawResults){
   highlightButton(lockedSign);
 
   if (lockedSign){
-    const lockedPct = Math.round(
-      (results.find(r => norm(r.className) === lockedSign)?.probability || 0) * 100
-    );
+    const matched = results.find(r => resolveKey(r.className) === lockedSign);
+    const lockedPct = Math.round((matched ? matched.probability : 0) * 100);
     $("guess").textContent = progress < 1
-      ? `Giữ yên: ${SIGNS[lockedSign][0]} (${lockedPct}%)`
-      : `Đã nhận: ${SIGNS[lockedSign][0]} (${lockedPct}%)`;
+      ? "Giữ yên: " + SIGNS[lockedSign][0] + " (" + lockedPct + "%)"
+      : "Đã nhận: " + SIGNS[lockedSign][0] + " (" + lockedPct + "%)";
 
     if (progress === 1 && lockedSign !== spoken){
       spoken = lockedSign;
@@ -467,9 +433,9 @@ function decide(rawResults){
   } else if (now < cooldownUntil){
     $("guess").textContent = "Đã đọc xong — bạn có thể hạ tay";
   } else if (isBg){
-    $("guess").textContent = `Đang chờ cử chỉ (nền ${pct}%)`;
-  } else if (isValidSign && top1.probability >= 0.5){
-    $("guess").textContent = `Gần rõ: ${SIGNS[key][0]} (${pct}%)`;
+    $("guess").textContent = "Đang chờ cử chỉ (nền " + pct + "%)";
+  } else if (isValidSign && top1.probability >= 0.45){
+    $("guess").textContent = "Gần rõ: " + SIGNS[key][0] + " (" + pct + "%) — giữ chắc hơn";
   } else {
     $("guess").textContent = "Đang chờ cử chỉ rõ ràng";
   }
@@ -477,37 +443,34 @@ function decide(rawResults){
 
 async function tick(){
   if (!running) return;
-  if (predicting){
-    timerId = setTimeout(tick, 40);
-    return;
-  }
   const started = performance.now();
-  predicting = true;
   try {
     if (draw()){
       const results = await predict();
       if (running) decide(results);
     }
   } catch (e){
-    stop("Lỗi khi nhận diện: " + (e?.message || e), true);
-    updateDiag({ status: "Lỗi vòng lặp", error: String(e?.message || e) });
+    stop("Lỗi khi nhận diện: " + (e && e.message ? e.message : e), true);
     return;
-  } finally {
-    predicting = false;
   }
   if (!running) return;
   const elapsed = performance.now() - started;
-  timerId = setTimeout(tick, Math.max(20, PREDICT_INTERVAL_MS - elapsed));
+  const delay = Math.max(16, PREDICT_INTERVAL_MS - elapsed);
+  timerId = setTimeout(tick, delay);
 }
 
-function stop(message, isError = false){
+function stop(message, isError){
   running = false;
-  predicting = false;
-  if (timerId){ clearTimeout(timerId); timerId = 0; }
-  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (timerId){
+    clearTimeout(timerId);
+    timerId = 0;
+  }
+  if (stream){
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
   video.srcObject = null;
   probHistory = [];
-  winnerHistory = [];
   lockedSign = spoken = null;
   lockSince = idleSince = cooldownUntil = 0;
   highlightButton(null);
@@ -517,24 +480,24 @@ function stop(message, isError = false){
 }
 
 function friendlyError(e){
-  const name = e?.name || "";
+  const name = e && e.name ? e.name : "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError")
-    return "Bạn chưa cấp quyền camera. Hãy cho phép camera trên thanh địa chỉ trình duyệt.";
+    return "Bạn chưa cấp quyền camera. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép camera.";
   if (name === "NotFoundError" || name === "DevicesNotFoundError")
     return "Không tìm thấy camera trên thiết bị này.";
   if (name === "NotReadableError" || name === "TrackStartError")
-    return "Camera đang bị ứng dụng khác (Zoom, Meet, Zalo...) chiếm dụng.";
-  return e?.message || String(e);
+    return "Camera đang được ứng dụng khác sử dụng. Hãy tắt bớt rồi thử lại.";
+  return (e && e.message ? e.message : String(e)) + ". Kiểm tra link mô hình và quyền camera.";
 }
 
 $("start").onclick = async () => {
   if (running) return stop("Đã tắt camera.");
 
   if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1"){
-    return setStatus("Hãy mở trang qua GitHub Pages (https://) hoặc Live Server để trình duyệt cho phép bật camera.", true);
+    return setStatus("Trình duyệt chặn camera khi mở trực tiếp bằng file. Hãy mở qua GitHub Pages (https://) hoặc Live Server.", true);
   }
-  if (!navigator.mediaDevices?.getUserMedia){
-    return setStatus("Trình duyệt này không hỗ trợ camera.", true);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    return setStatus("Trình duyệt này không hỗ trợ mở camera.", true);
   }
 
   unlockSpeech();
@@ -542,38 +505,21 @@ $("start").onclick = async () => {
   $("start").disabled = true;
 
   try {
-    setStatus("Đang kiểm tra mô hình…");
+    setStatus("Đang tải mô hình…");
     const res = await fetch(url + "metadata.json", { cache: "no-store" });
-    if (!res.ok) throw new Error(`Không tải được metadata.json (HTTP ${res.status})`);
+    if (!res.ok) throw new Error("Không tải được metadata.json (HTTP " + res.status + ")");
     const meta = await res.json();
-    const isPose = /pose/i.test(String(meta.packageName || ""));
-    const targetType = isPose ? "pose" : "image";
+    isPose = /pose/i.test(String(meta.packageName || ""));
 
-    setStatus("Đang khởi tạo AI…");
-    const backend = await ensureBackend();
+    const lib = isPose ? window.tmPose : window.tmImage;
+    if (!lib) throw new Error("Chưa tải xong thư viện AI từ CDN. Hãy kiểm tra mạng và tải lại trang.");
 
-    if (!model || loadedType !== targetType){
-      await loadScript(isPose ? TM_POSE_CDN : TM_IMAGE_CDN);
-      const lib = isPose ? window.tmPose : window.tmImage;
-      if (!lib) throw new Error("Thư viện Teachable Machine chưa sẵn sàng.");
-      model = await lib.load(url + "model.json", url + "metadata.json");
-      loadedType = targetType;
-    }
-
+    model = await lib.load(url + "model.json", url + "metadata.json");
     const labels = model.getClassLabels().map(l => String(l).trim());
     buildBars(labels);
 
-    const normLabels = labels.map(norm);
-    const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !normLabels.includes(k));
-
-    updateDiag({
-      status: "Đang chạy",
-      modelType: targetType,
-      backend,
-      imageSize: meta.imageSize || "mặc định",
-      labels: JSON.stringify(labels),
-      unmatched: missing.length ? missing.join(", ") : "không có"
-    });
+    const resolvedLabels = labels.map(resolveKey);
+    const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !resolvedLabels.includes(k));
 
     setStatus("Đang mở camera…");
     stream = await navigator.mediaDevices.getUserMedia({
@@ -585,20 +531,17 @@ $("start").onclick = async () => {
 
     running = true;
     probHistory = [];
-    winnerHistory = [];
     lockedSign = spoken = null;
     lockSince = idleSince = cooldownUntil = 0;
     $("start").textContent = "Tắt camera";
     setStatus(
       missing.length
-        ? `Mô hình có lớp: [${labels.join(", ")}] — chưa khớp: ${missing.join(", ")}`
+        ? "Mô hình có lớp: [" + labels.join(", ") + "] — lưu ý chưa khớp tên: " + missing.join(", ")
         : "Đang nhận diện ổn định. Hãy ra dấu và giữ khoảng 1 giây."
     );
     tick();
   } catch (e){
-    const msg = friendlyError(e);
-    updateDiag({ status: "Lỗi khởi động", error: msg });
-    stop("Không khởi động được: " + msg, true);
+    stop("Không khởi động được: " + friendlyError(e), true);
   } finally {
     $("start").disabled = false;
   }
