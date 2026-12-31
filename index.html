@@ -6,29 +6,42 @@
 <title>Bàn Tay Biết Nói – Dịch cử chỉ thành lời</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef6f6;--card:#fff;--ink:#12324a;--soft:#4d6b7d;--teal:#0b7a75;--on:#fff;--sun:#ffb703;--line:#cfe0e3}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1f2b;--card:#172d3c;--ink:#eef6f6;--soft:#a9c3cf;--teal:#4fd1c5;--on:#06201f;--line:#2b4759}}
+:root{--bg:#eef6f6;--card:#fff;--ink:#12324a;--soft:#4d6b7d;--teal:#0b7a75;--on:#fff;--sun:#ffb703;--line:#cfe0e3;--err:#b42318}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1f2b;--card:#172d3c;--ink:#eef6f6;--soft:#a9c3cf;--teal:#4fd1c5;--on:#06201f;--line:#2b4759;--err:#f97066}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Be Vietnam Pro',system-ui,sans-serif}
 main{max-width:1000px;margin:auto;padding:20px 16px 40px}
 h1{margin:0;font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800}
-p{margin:6px 0}.soft{color:var(--soft)}
+p{margin:6px 0}
+.soft{color:var(--soft)}
+.err{color:var(--err);font-weight:600}
 .setup{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0}
 button{font:inherit;cursor:pointer}
 #start{padding:12px 28px;border:0;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;font-size:1.05rem}
+#start:disabled{opacity:.6;cursor:wait}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:12px 0}
 canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:block}
 .bubble{background:var(--card);border:3px solid var(--teal);border-radius:28px 28px 28px 4px;padding:24px;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:280px}
 #say{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:18px 0 6px}
-#fill{height:100%;width:0;background:var(--sun)}
-.signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+#fill{height:100%;width:0;background:var(--sun);transition:width 100ms linear}
+.bars{margin-top:14px;text-align:left;font-size:0.85rem;display:flex;flex-direction:column;gap:5px}
+.bars .row{display:flex;align-items:center;gap:8px}
+.bars .name{width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+.bars .track{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bars .meter{height:100%;width:0;background:var(--teal);transition:width 100ms linear}
+.bars .pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px}
 .signs button{text-align:left;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .signs button.active{border-color:var(--sun);border-width:4px;padding:12px}
-.signs b{display:block}.signs small{display:block;color:var(--soft)}
-.signs button img{width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px;display:block}
-details{margin-top:20px}summary{cursor:pointer;font-weight:600}
+.signs b{display:block}
+.signs small{display:block;color:var(--soft)}
+.signs .thumb{width:100%;height:150px;border-radius:8px;margin-bottom:8px;background:var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:3rem}
+.signs .thumb img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -37,10 +50,13 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
   <p class="soft">Bấm nút bật camera rồi giữ cử chỉ khoảng 1 giây, máy sẽ nói thay bạn.</p>
 
   <div class="setup">
-    <button id="start">Bật camera</button>
+    <button id="start" type="button">Bật camera</button>
   </div>
   <p id="status" role="status">Chưa bật camera. Bạn có thể bấm các câu bên dưới để nói ngay.</p>
-  <label><input type="checkbox" id="sound" checked> Đọc thành tiếng</label>
+  <div class="opts">
+    <label><input type="checkbox" id="sound" checked> Đọc thành tiếng</label>
+    <label><input type="checkbox" id="mirror" checked> Lật gương camera</label>
+  </div>
   <p id="voiceNote" class="soft"></p>
 
   <div class="stage">
@@ -49,6 +65,7 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
       <div id="say" aria-live="assertive">Xin mời ra dấu</div>
       <div class="bar"><div id="fill"></div></div>
       <div id="guess" class="soft">Đang chờ cử chỉ</div>
+      <div id="bars" class="bars"></div>
     </div>
   </div>
 
@@ -70,153 +87,363 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8.6/dist/teachablemachine-pose.min.js"></script>
 <script>
 // ====== CẤU HÌNH ======
-const MODEL_URL = "https://teachablemachine.withgoogle.com/models/PAWtEZDJN/";
-const THRESHOLD = 0.65;      // Độ tin cậy tối thiểu (65%)
-const HOLD_MS = 800;         // Thời gian giữ cử chỉ (0,8 giây)
-const BACKGROUND = "Nen_khong_giao_tiep";
+const MODEL_URL = "https://teachablemachine.withgoogle.com/models/ouJ-KHLwX/";
+const RAW_BASE = "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/";
+const THRESHOLD = 0.65;
+const HOLD_MS = 800;
+const PREDICT_MS = 120;
+const WINDOW_SIZE = 5;
+const BACKGROUND = "nen_khong_giao_tiep";
+
 const SIGNS = {
-  Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/Xin_Chao.jpg"],
-  Cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/Cam_On.jpg"],
-  Can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/Can_Giup_Do.jpg"],
-  Dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/Dong_Y.jpg"]
+  xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",           "Xin_Chao.jpg",    "👋"],
+  cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                     "Cam_On.jpg",      "🙏"],
+  can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?", "Can_Giup_Do.jpg", "🆘"],
+  dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                         "Dong_Y.jpg",      "👍"]
 };
 
+function norm(s){
+  return String(s == null ? "" : s).toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+}
+
+function resolveKey(raw){
+  const k = norm(raw);
+  if (SIGNS[k] || k === BACKGROUND) return k;
+  const c = k.replace(/_/g, "");
+  if (c.includes("xinchao") || c.includes("hello")) return "xin_chao";
+  if (c.includes("camon") || c.includes("thank")) return "cam_on";
+  if (c.includes("giup") || c.includes("help")) return "can_giup_do";
+  if (c.includes("dongy") || c.includes("agree") || c === "ok" || c === "yes") return "dong_y";
+  if (c.includes("nen") || c.includes("khonggiaotiep") || c.includes("background")) return BACKGROUND;
+  return k;
+}
 
 const $ = id => document.getElementById(id);
-const ctx = $("cam").getContext("2d");
+const canvas = $("cam");
+const ctx = canvas.getContext("2d");
 const video = document.createElement("video");
-video.muted = true; video.playsInline = true;
-let model, isPose, stream, running = false;
-let candidate = null, since = 0, spoken = null;
+video.muted = true;
+video.playsInline = true;
+video.autoplay = true;
+video.setAttribute("muted", "");
+video.setAttribute("playsinline", "");
+video.setAttribute("autoplay", "");
+
+let model = null, isPose = false, stream = null, running = false, predicting = false, timerId = 0;
+let candidate = null, since = 0, spoken = null, idleSince = 0, activeBtn = null;
+let probHistory = [], barRefs = [], speakTimer = 0;
+
+function setStatus(msg, isError){
+  const el = $("status");
+  el.textContent = msg;
+  el.classList.toggle("err", Boolean(isError));
+}
 
 // ====== GIỌNG NÓI ======
 function viVoice(){
-  return window.speechSynthesis && speechSynthesis.getVoices()
-    .find(v => v.lang.toLowerCase().startsWith("vi"));
+  if (!window.speechSynthesis) return null;
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => v.lang.toLowerCase() === "vi-vn")
+      || voices.find(v => v.lang.toLowerCase().startsWith("vi"))
+      || null;
 }
+
 function checkVoice(){
-  if (!window.speechSynthesis)
+  if (!window.speechSynthesis){
     $("voiceNote").textContent = "Trình duyệt này không đọc được thành tiếng, chỉ hiện chữ.";
-  else if (speechSynthesis.getVoices().length)
+  } else if (speechSynthesis.getVoices().length){
     $("voiceNote").textContent = viVoice() ? "" :
       "Máy chưa có giọng tiếng Việt. Hãy thử Microsoft Edge hoặc cài thêm giọng đọc.";
+  }
 }
-if (window.speechSynthesis) speechSynthesis.onvoiceschanged = checkVoice;
-checkVoice();
+
+if (window.speechSynthesis){
+  speechSynthesis.onvoiceschanged = checkVoice;
+  checkVoice();
+}
 
 function announce(key){
+  if (!SIGNS[key]) return;
   const text = SIGNS[key][1];
   $("say").textContent = text;
   if (navigator.vibrate) navigator.vibrate(150);
   if (!$("sound").checked || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "vi-VN";
-  const v = viVoice(); if (v) u.voice = v;
-  speechSynthesis.speak(u);
+
+  clearTimeout(speakTimer);
+  const run = () => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "vi-VN";
+    const v = viVoice();
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  };
+  if (speechSynthesis.speaking || speechSynthesis.pending){
+    speechSynthesis.cancel();
+    speakTimer = setTimeout(run, 40);
+  } else {
+    run();
+  }
 }
 
-for (const [key, [name, text, img]] of Object.entries(SIGNS)){
+// Tạo các nút cử chỉ (ưu tiên raw GitHub -> file cục bộ -> emoji)
+for (const [key, info] of Object.entries(SIGNS)){
+  const name = info[0];
+  const text = info[1];
+  const file = info[2];
+  const emoji = info[3];
+
   const b = document.createElement("button");
+  b.type = "button";
   b.id = key;
-  b.innerHTML = `<img src="${encodeURI(img)}" alt="${name}"><b>${name}</b><small>${text}</small>`;
+
+  const thumb = document.createElement("div");
+  thumb.className = "thumb";
+
+  const img = document.createElement("img");
+  img.alt = name;
+  let triedLocal = false;
+  img.onerror = () => {
+    if (!triedLocal){
+      triedLocal = true;
+      img.src = encodeURI(file);
+    } else {
+      thumb.textContent = emoji;
+    }
+  };
+  img.src = RAW_BASE + encodeURI(file);
+  thumb.append(img);
+
+  const title = document.createElement("b");
+  title.textContent = name;
+
+  const desc = document.createElement("small");
+  desc.textContent = text;
+
+  b.append(thumb, title, desc);
   b.onclick = () => announce(key);
   $("signs").append(b);
 }
 
+// ====== THANH XÁC SUẤT ======
+function buildBars(labels){
+  const wrap = $("bars");
+  wrap.textContent = "";
+  barRefs = labels.map(label => {
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const name = document.createElement("span");
+    name.className = "name";
+    name.title = label;
+    name.textContent = label;
+
+    const track = document.createElement("span");
+    track.className = "track";
+
+    const meter = document.createElement("span");
+    meter.className = "meter";
+    track.append(meter);
+
+    const pct = document.createElement("span");
+    pct.className = "pct";
+    pct.textContent = "0%";
+
+    row.append(name, track, pct);
+    wrap.append(row);
+    return { meter, pct };
+  });
+  probHistory = [];
+}
+
+function averageResults(raw){
+  probHistory.push(raw.map(r => Number.isFinite(r.probability) ? r.probability : 0));
+  if (probHistory.length > WINDOW_SIZE) probHistory.shift();
+  const n = probHistory.length;
+  return raw.map((r, i) => {
+    let sum = 0;
+    for (let j = 0; j < n; j++) sum += probHistory[j][i];
+    return { className: r.className, probability: sum / n };
+  });
+}
+
+function updateBars(results){
+  for (let i = 0; i < results.length; i++){
+    const ref = barRefs[i];
+    if (!ref) continue;
+    const pct = Math.round(results[i].probability * 100);
+    ref.meter.style.width = pct + "%";
+    ref.pct.textContent = pct + "%";
+  }
+}
+
+function setActiveBtn(key){
+  if (key === activeBtn) return;
+  if (activeBtn && $(activeBtn)) $(activeBtn).classList.remove("active");
+  if (key && $(key)) $(key).classList.add("active");
+  activeBtn = key;
+}
+
 // ====== CAMERA + NHẬN DIỆN ======
 function draw(){
-  const w = video.videoWidth, h = video.videoHeight, s = Math.min(w, h);
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  if (!w || !h) return false;
+  const s = Math.min(w, h);
   ctx.save();
-  ctx.translate(400, 0); ctx.scale(-1, 1);   // lật gương giống Teachable Machine
-  ctx.drawImage(video, (w-s)/2, (h-s)/2, s, s, 0, 0, 400, 400);
+  if ($("mirror").checked){
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(video, (w - s) / 2, (h - s) / 2, s, s, 0, 0, canvas.width, canvas.height);
   ctx.restore();
+  return true;
 }
 
 async function predict(){
-  const canvas = $("cam");
   if (!isPose) return model.predict(canvas);
-  const { posenetOutput } = await model.estimatePose(canvas);
-  return model.predict(posenetOutput);
+  const res = await model.estimatePose(canvas);
+  return model.predict(res.posenetOutput);
 }
 
-function decide(results){
+function decide(raw){
+  if (!raw || !raw.length) return;
+  const results = averageResults(raw);
+  updateBars(results);
+
   const best = results.reduce((a, b) => b.probability > a.probability ? b : a);
-  const label = best.className.trim();
+  const rawLabel = String(best.className || "").trim();
+  const key = resolveKey(rawLabel);
   const pct = Math.round(best.probability * 100);
   const sure = best.probability >= THRESHOLD;
-  const sign = sure && SIGNS[label] ? label : null;
+  const sign = sure && SIGNS[key] ? key : null;
   const now = performance.now();
 
-  if (sure && label === BACKGROUND) spoken = null;
-  if (sign !== candidate){ candidate = sign; since = now; }
+  if (!sign){
+    if (!idleSince) idleSince = now;
+    if ((sure && key === BACKGROUND) || now - idleSince > 1000) spoken = null;
+  } else {
+    idleSince = 0;
+  }
+
+  if (sign !== candidate){
+    candidate = sign;
+    since = now;
+  }
 
   const progress = sign ? Math.min(1, (now - since) / HOLD_MS) : 0;
-  $("fill").style.width = progress * 100 + "%";
-  $("guess").textContent = sign
-    ? `${SIGNS[sign][0]} (${pct}%)`
-    : (SIGNS[label] ? `Gần giống: ${SIGNS[label][0]} (${pct}%)` : "Đang chờ cử chỉ");
-  for (const b of $("signs").children) b.classList.toggle("active", b.id === sign);
+  $("fill").style.width = (progress * 100) + "%";
+  setActiveBtn(sign);
 
-  if (progress === 1 && sign !== spoken){ spoken = sign; announce(sign); }
+  if (sign){
+    $("guess").textContent = SIGNS[sign][0] + " (" + pct + "%)";
+  } else if (SIGNS[key]){
+    $("guess").textContent = "Gần giống: " + SIGNS[key][0] + " (" + pct + "%)";
+  } else {
+    $("guess").textContent = "Đang chờ cử chỉ (" + rawLabel + " " + pct + "%)";
+  }
+
+  if (progress === 1 && sign !== spoken){
+    spoken = sign;
+    announce(sign);
+  }
 }
 
-async function loop(){
+async function tick(){
   if (!running) return;
-  try {
-    draw();
-    const results = await predict();
-    if (running) decide(results);
-  } catch (e) {
-    stop("Lỗi khi nhận diện: " + e.message);
+  if (predicting){
+    timerId = setTimeout(tick, 40);
     return;
   }
-  requestAnimationFrame(loop);
+  const started = performance.now();
+  predicting = true;
+  try {
+    if (draw()){
+      const results = await predict();
+      if (running) decide(results);
+    }
+  } catch (e){
+    stop("Lỗi khi nhận diện: " + (e && e.message ? e.message : e), true);
+    return;
+  } finally {
+    predicting = false;
+  }
+  if (!running) return;
+  const elapsed = performance.now() - started;
+  timerId = setTimeout(tick, Math.max(20, PREDICT_MS - elapsed));
 }
 
-function stop(message){
+function stop(message, isError){
   running = false;
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null;
+  predicting = false;
+  if (timerId){ clearTimeout(timerId); timerId = 0; }
+  if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+  video.srcObject = null;
+  probHistory = [];
+  candidate = spoken = null;
+  idleSince = 0;
+  setActiveBtn(null);
   $("start").textContent = "Bật camera";
   $("fill").style.width = "0";
-  $("status").textContent = message;
+  if (message) setStatus(message, isError);
 }
 
 $("start").onclick = async () => {
   if (running) return stop("Đã tắt camera.");
-  // Mở khóa âm thanh trên điện thoại (phải gọi ngay khi người dùng bấm)
-  if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+  if (window.speechSynthesis){
+    try {
+      const u = new SpeechSynthesisUtterance("");
+      u.volume = 0;
+      speechSynthesis.speak(u);
+    } catch (err) {}
+  }
 
   const url = MODEL_URL.endsWith("/") ? MODEL_URL : MODEL_URL + "/";
   $("start").disabled = true;
   try {
-    $("status").textContent = "Đang tải mô hình…";
-    const res = await fetch(url + "metadata.json");
-    if (!res.ok) throw new Error("link mô hình không đúng");
-    isPose = /pose/i.test((await res.json()).packageName);
-    model = await (isPose ? tmPose : tmImage).load(url + "model.json", url + "metadata.json");
+    setStatus("Đang tải mô hình…");
+    const res = await fetch(url + "metadata.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("link mô hình không đúng (HTTP " + res.status + ")");
+    const meta = await res.json();
+    isPose = /pose/i.test(String(meta.packageName || ""));
 
-    const labels = model.getClassLabels().map(l => l.trim());
-    const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !labels.includes(k));
+    const lib = isPose ? window.tmPose : window.tmImage;
+    if (!lib) throw new Error("chưa tải được thư viện AI, hãy kiểm tra mạng và tải lại trang");
 
-    $("status").textContent = "Đang mở camera…";
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    model = await lib.load(url + "model.json", url + "metadata.json");
+    const labels = model.getClassLabels().map(l => String(l).trim());
+    buildBars(labels);
+
+    const resolved = labels.map(resolveKey);
+    const missing = Object.keys(SIGNS).concat(BACKGROUND).filter(k => !resolved.includes(k));
+
+    setStatus("Đang mở camera…");
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
     video.srcObject = stream;
     await video.play();
 
-    running = true; candidate = spoken = null;
+    running = true;
+    probHistory = [];
+    candidate = spoken = null;
+    idleSince = 0;
     $("start").textContent = "Tắt camera";
-    $("status").textContent = missing.length
-      ? "Đang nhận diện, nhưng mô hình thiếu lớp: " + missing.join(", ")
-      : "Đang nhận diện. Hãy ra dấu.";
-    loop();
-  } catch (e) {
-    stop("Không khởi động được: " + e.message + ". Kiểm tra link và quyền camera.");
+    setStatus(
+      missing.length
+        ? "Mô hình đang có lớp: [" + labels.join(", ") + "] — thiếu: " + missing.join(", ")
+        : "Đang nhận diện. Hãy ra dấu và giữ khoảng 1 giây."
+    );
+    tick();
+  } catch (e){
+    stop("Không khởi động được: " + (e && e.message ? e.message : e) + ". Kiểm tra link và quyền camera.", true);
   } finally {
     $("start").disabled = false;
   }
 };
+
+window.addEventListener("pagehide", () => stop(""));
 </script>
 </body>
 </html>
