@@ -14,6 +14,7 @@ main{max-width:1000px;margin:auto;padding:20px 16px 40px}
 h1{margin:0;font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800}
 p{margin:6px 0}.soft{color:var(--soft)}
 .setup{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0}
 button{font:inherit;cursor:pointer}
 #start{padding:12px 28px;border:0;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;font-size:1.05rem}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
@@ -46,7 +47,10 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
     <button id="start">Bật camera</button>
   </div>
   <p id="status" role="status">Chưa bật camera. Bạn có thể bấm các câu bên dưới để nói ngay.</p>
-  <label><input type="checkbox" id="sound" checked> Đọc thành tiếng</label>
+  <div class="opts">
+    <label><input type="checkbox" id="sound" checked> Đọc thành tiếng</label>
+    <label><input type="checkbox" id="mirror" checked> Lật gương camera</label>
+  </div>
   <p id="voiceNote" class="soft"></p>
 
   <div class="stage">
@@ -65,7 +69,7 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
   <details>
     <summary>Cách cập nhật mô hình</summary>
     <ol>
-      <li>Mở dự án trên teachablemachine.withgoogle.com và thêm ảnh (hoặc quay Webcam) cho đủ 5 lớp: Xin_chao, Cam_on, Can_giup_do, Dong_y, Nen_khong_giao_tiep.</li>
+      <li>Mở dự án trên teachablemachine.withgoogle.com và thêm đều ~150 ảnh/lớp (cùng 1 nền & ánh sáng) cho đủ 5 lớp: Xin_chao, Cam_on, Can_giup_do, Dong_y, Nen_khong_giao_tiep.</li>
       <li>Bấm Train Model → Export Model → Update my cloud model.</li>
       <li>Web sẽ tự dùng bản mô hình mới mà không cần sửa lại link.</li>
     </ol>
@@ -78,14 +82,14 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
 <script>
 // ====== CẤU HÌNH ======
 const MODEL_URL = "https://teachablemachine.withgoogle.com/models/ouJ-KHLwX/";
-const THRESHOLD = 0.60;      // Độ tin cậy tối thiểu (60%)
-const HOLD_MS = 700;         // Thời gian giữ cử chỉ (0,7 giây)
+const THRESHOLD = 0.70;      // Độ tin cậy tối thiểu (70%) để tránh đoán nhầm
+const HOLD_MS = 800;         // Thời gian giữ cử chỉ (0,8 giây)
 const BACKGROUND = "nen_khong_giao_tiep";
 const SIGNS = {
-  xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "xin chào.jpg"],
-  cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "cảm ơn.jpg"],
-  can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "cần giúp đỡ.PNG"],
-  dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "đồng ý.jpg"]
+  xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "Xin_Chao (2).jpg"],
+  cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "Cam_On (2).jpg"],
+  can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "Can_Giup_Do.jpg"],
+  dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "Dong_Y (2).jpg"]
 };
 
 function norm(s){
@@ -142,7 +146,9 @@ for (const [key, [name, text, img]] of Object.entries(SIGNS)){
 function draw(){
   const w = video.videoWidth, h = video.videoHeight, s = Math.min(w, h);
   ctx.save();
-  ctx.translate(400, 0); ctx.scale(-1, 1);   // lật gương giống Teachable Machine
+  if ($("mirror").checked){
+    ctx.translate(400, 0); ctx.scale(-1, 1);
+  }
   ctx.drawImage(video, (w-s)/2, (h-s)/2, s, s, 0, 0, 400, 400);
   ctx.restore();
 }
