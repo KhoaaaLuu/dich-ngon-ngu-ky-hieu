@@ -14,26 +14,21 @@ main{max-width:1000px;margin:auto;padding:20px 16px 40px}
 h1{margin:0;font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800}
 p{margin:6px 0}.soft{color:var(--soft)}
 .setup{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
-.opts{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0}
 button{font:inherit;cursor:pointer}
 #start{padding:12px 28px;border:0;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;font-size:1.05rem}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:12px 0}
 canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:block}
 .bubble{background:var(--card);border:3px solid var(--teal);border-radius:28px 28px 28px 4px;padding:24px;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:280px}
 #say{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:18px 0 6px}
 #fill{height:100%;width:0;background:var(--sun)}
-.bars{margin-top:14px;text-align:left;font-size:0.85rem;display:flex;flex-direction:column;gap:4px}
-.bars .row{display:flex;align-items:center;gap:8px}
-.bars .name{width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
-.bars .track{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
-.bars .meter{height:100%;width:0;background:var(--teal)}
-.bars .pct{width:38px;text-align:right;color:var(--soft)}
 .signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .signs button{text-align:left;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .signs button.active{border-color:var(--sun);border-width:4px;padding:12px}
 .signs b{display:block}.signs small{display:block;color:var(--soft)}
 .signs button img{width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:8px;display:block}
+details{margin-top:20px}summary{cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -42,180 +37,136 @@ canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:bloc
   <p class="soft">Bấm nút bật camera rồi giữ cử chỉ khoảng 1 giây, máy sẽ nói thay bạn.</p>
 
   <div class="setup">
-    <button id="start" type="button">Bật camera</button>
+    <button id="start">Bật camera</button>
   </div>
   <p id="status" role="status">Chưa bật camera. Bạn có thể bấm các câu bên dưới để nói ngay.</p>
-  <div class="opts">
-    <label><input type="checkbox" id="sound" checked> Đọc thành tiếng</label>
-    <label><input type="checkbox" id="mirror" checked> Lật gương camera</label>
-  </div>
+  <label><input type="checkbox" id="sound" checked> Đọc thành tiếng</label>
+  <p id="voiceNote" class="soft"></p>
 
   <div class="stage">
-    <canvas id="cam" width="400" height="400"></canvas>
+    <canvas id="cam" width="400" height="400" aria-label="Hình từ camera"></canvas>
     <div class="bubble">
-      <div id="say">Xin mời ra dấu</div>
+      <div id="say" aria-live="assertive">Xin mời ra dấu</div>
       <div class="bar"><div id="fill"></div></div>
       <div id="guess" class="soft">Đang chờ cử chỉ</div>
-      <div id="bars" class="bars"></div>
     </div>
   </div>
 
   <div class="signs" id="signs"></div>
   <p class="soft">Muốn nói lại cùng một câu, hãy hạ tay xuống rồi ra dấu lần nữa.</p>
+
+  <details>
+    <summary>Cách cập nhật mô hình</summary>
+    <ol>
+      <li>Mở dự án trên teachablemachine.withgoogle.com và thêm ảnh (hoặc quay Webcam) cho đủ 5 lớp: Xin_chao, Cam_on, Can_giup_do, Dong_y, Nen_khong_giao_tiep.</li>
+      <li>Bấm Train Model → Export Model → Update my cloud model.</li>
+      <li>Web sẽ tự dùng bản mô hình mới mà không cần sửa lại link.</li>
+    </ol>
+  </details>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8.6/dist/teachablemachine-pose.min.js"></script>
 <script>
-const MODEL_URL = "https://teachablemachine.withgoogle.com/models/ouJ-KHLwX/";
-const THRESHOLD = 0.70;
-const HOLD_MS = 800;
-const BACKGROUND = "nen_khong_giao_tiep";
-
+// ====== CẤU HÌNH ======
+const MODEL_URL = "https://teachablemachine.withgoogle.com/models/PAWtEZDJN/";
+const THRESHOLD = 0.65;      // Độ tin cậy tối thiểu (65%)
+const HOLD_MS = 800;         // Thời gian giữ cử chỉ (0,8 giây)
+const BACKGROUND = "Nen_khong_giao_tiep";
 const SIGNS = {
-  xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",           "Xin_Chao.jpg"],
-  cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                     "Cam_On.jpg"],
-  can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?", "Can_Giup_Do.jpg"],
-  dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                         "Dong_Y.jpg"]
+  Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "xin chào.jpg"],
+  Cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "cảm ơn.jpg"],
+  Can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "cần giúp đỡ.PNG"],
+  Dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "đồng ý.jpg"]
 };
 
-function norm(s){
-  return String(s == null ? "" : s).toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-}
-
-function resolveKey(s){
-  const k = norm(s);
-  if (SIGNS[k] || k === BACKGROUND) return k;
-  const c = k.replace(/_/g, "");
-  if (c.includes("xinchao")) return "xin_chao";
-  if (c.includes("camon")) return "cam_on";
-  if (c.includes("giup")) return "can_giup_do";
-  if (c.includes("dongy")) return "dong_y";
-  if (c.includes("nen") || c.includes("khong")) return BACKGROUND;
-  return k;
-}
-
 const $ = id => document.getElementById(id);
-const canvas = $("cam");
-const ctx = canvas.getContext("2d");
+const ctx = $("cam").getContext("2d");
 const video = document.createElement("video");
-video.muted = true;
-video.playsInline = true;
-video.autoplay = true;
+video.muted = true; video.playsInline = true;
+let model, isPose, stream, running = false;
+let candidate = null, since = 0, spoken = null;
 
-let model, isPose = false, stream = null, running = false;
-let candidate = null, since = 0, spoken = null, idleSince = 0;
-
+// ====== GIỌNG NÓI ======
 function viVoice(){
-  if (!window.speechSynthesis) return null;
-  return speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith("vi")) || null;
+  return window.speechSynthesis && speechSynthesis.getVoices()
+    .find(v => v.lang.toLowerCase().startsWith("vi"));
 }
+function checkVoice(){
+  if (!window.speechSynthesis)
+    $("voiceNote").textContent = "Trình duyệt này không đọc được thành tiếng, chỉ hiện chữ.";
+  else if (speechSynthesis.getVoices().length)
+    $("voiceNote").textContent = viVoice() ? "" :
+      "Máy chưa có giọng tiếng Việt. Hãy thử Microsoft Edge hoặc cài thêm giọng đọc.";
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = checkVoice;
+checkVoice();
 
 function announce(key){
-  if (!SIGNS[key]) return;
   const text = SIGNS[key][1];
   $("say").textContent = text;
+  if (navigator.vibrate) navigator.vibrate(150);
   if (!$("sound").checked || !window.speechSynthesis) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "vi-VN";
-  const v = viVoice();
-  if (v) u.voice = v;
+  const v = viVoice(); if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
 
-for (const [key, info] of Object.entries(SIGNS)){
+for (const [key, [name, text, img]] of Object.entries(SIGNS)){
   const b = document.createElement("button");
-  b.type = "button";
   b.id = key;
-  b.innerHTML = '<img src="' + encodeURI(info[2]) + '" alt="' + info[0] + '"><b>' + info[0] + '</b><small>' + info[1] + '</small>';
+  b.innerHTML = `<img src="${encodeURI(img)}" alt="${name}"><b>${name}</b><small>${text}</small>`;
   b.onclick = () => announce(key);
   $("signs").append(b);
 }
 
+// ====== CAMERA + NHẬN DIỆN ======
 function draw(){
-  const w = video.videoWidth;
-  const h = video.videoHeight;
-  if (!w || !h) return false;
-  const s = Math.min(w, h);
+  const w = video.videoWidth, h = video.videoHeight, s = Math.min(w, h);
   ctx.save();
-  if ($("mirror").checked){
-    ctx.translate(400, 0);
-    ctx.scale(-1, 1);
-  }
-  ctx.drawImage(video, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 400, 400);
+  ctx.translate(400, 0); ctx.scale(-1, 1);   // lật gương giống Teachable Machine
+  ctx.drawImage(video, (w-s)/2, (h-s)/2, s, s, 0, 0, 400, 400);
   ctx.restore();
-  return true;
 }
 
 async function predict(){
+  const canvas = $("cam");
   if (!isPose) return model.predict(canvas);
-  const res = await model.estimatePose(canvas);
-  return model.predict(res.posenetOutput);
-}
-
-function renderBars(results){
-  $("bars").innerHTML = results.map(r => {
-    const pct = Math.round(r.probability * 100);
-    return '<div class="row">'
-      + '<span class="name">' + r.className + '</span>'
-      + '<span class="track"><span class="meter" style="width:' + pct + '%"></span></span>'
-      + '<span class="pct">' + pct + '%</span>'
-      + '</div>';
-  }).join("");
+  const { posenetOutput } = await model.estimatePose(canvas);
+  return model.predict(posenetOutput);
 }
 
 function decide(results){
-  renderBars(results);
   const best = results.reduce((a, b) => b.probability > a.probability ? b : a);
-  const rawLabel = String(best.className || "").trim();
-  const key = resolveKey(rawLabel);
+  const label = best.className.trim();
   const pct = Math.round(best.probability * 100);
   const sure = best.probability >= THRESHOLD;
-  const sign = sure && SIGNS[key] ? key : null;
+  const sign = sure && SIGNS[label] ? label : null;
   const now = performance.now();
 
-  if (!sign){
-    if (!idleSince) idleSince = now;
-    if ((sure && key === BACKGROUND) || now - idleSince > 1000) spoken = null;
-  } else {
-    idleSince = 0;
-  }
-
-  if (sign !== candidate){
-    candidate = sign;
-    since = now;
-  }
+  if (sure && label === BACKGROUND) spoken = null;
+  if (sign !== candidate){ candidate = sign; since = now; }
 
   const progress = sign ? Math.min(1, (now - since) / HOLD_MS) : 0;
-  $("fill").style.width = (progress * 100) + "%";
+  $("fill").style.width = progress * 100 + "%";
   $("guess").textContent = sign
-    ? SIGNS[sign][0] + " (" + pct + "%)"
-    : (SIGNS[key] ? "Gần giống: " + SIGNS[key][0] + " (" + pct + "%)" : "Đang nhận: " + rawLabel + " (" + pct + "%)");
+    ? `${SIGNS[sign][0]} (${pct}%)`
+    : (SIGNS[label] ? `Gần giống: ${SIGNS[label][0]} (${pct}%)` : "Đang chờ cử chỉ");
+  for (const b of $("signs").children) b.classList.toggle("active", b.id === sign);
 
-  for (const b of $("signs").children){
-    b.classList.toggle("active", b.id === sign);
-  }
-
-  if (progress === 1 && sign !== spoken){
-    spoken = sign;
-    announce(sign);
-  }
+  if (progress === 1 && sign !== spoken){ spoken = sign; announce(sign); }
 }
 
 async function loop(){
   if (!running) return;
   try {
-    if (draw()){
-      const results = await predict();
-      if (running) decide(results);
-    }
-  } catch (e){
+    draw();
+    const results = await predict();
+    if (running) decide(results);
+  } catch (e) {
     stop("Lỗi khi nhận diện: " + e.message);
     return;
   }
@@ -224,10 +175,8 @@ async function loop(){
 
 function stop(message){
   running = false;
-  if (stream){
-    stream.getTracks().forEach(t => t.stop());
-    stream = null;
-  }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
   $("start").textContent = "Bật camera";
   $("fill").style.width = "0";
   $("status").textContent = message;
@@ -235,6 +184,7 @@ function stop(message){
 
 $("start").onclick = async () => {
   if (running) return stop("Đã tắt camera.");
+  // Mở khóa âm thanh trên điện thoại (phải gọi ngay khi người dùng bấm)
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
 
   const url = MODEL_URL.endsWith("/") ? MODEL_URL : MODEL_URL + "/";
@@ -243,29 +193,25 @@ $("start").onclick = async () => {
     $("status").textContent = "Đang tải mô hình…";
     const res = await fetch(url + "metadata.json");
     if (!res.ok) throw new Error("link mô hình không đúng");
-    const meta = await res.json();
-    isPose = /pose/i.test(String(meta.packageName || ""));
+    isPose = /pose/i.test((await res.json()).packageName);
     model = await (isPose ? tmPose : tmImage).load(url + "model.json", url + "metadata.json");
 
-    const labels = model.getClassLabels().map(l => String(l).trim());
-    const resolved = labels.map(resolveKey);
-    const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !resolved.includes(k));
+    const labels = model.getClassLabels().map(l => l.trim());
+    const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !labels.includes(k));
 
     $("status").textContent = "Đang mở camera…";
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
     video.srcObject = stream;
     await video.play();
 
-    running = true;
-    candidate = spoken = null;
-    idleSince = 0;
+    running = true; candidate = spoken = null;
     $("start").textContent = "Tắt camera";
     $("status").textContent = missing.length
-      ? "Mô hình có lớp: [" + labels.join(", ") + "] — thiếu: " + missing.join(", ")
+      ? "Đang nhận diện, nhưng mô hình thiếu lớp: " + missing.join(", ")
       : "Đang nhận diện. Hãy ra dấu.";
     loop();
-  } catch (e){
-    stop("Không khởi động được: " + e.message);
+  } catch (e) {
+    stop("Không khởi động được: " + e.message + ". Kiểm tra link và quyền camera.");
   } finally {
     $("start").disabled = false;
   }
