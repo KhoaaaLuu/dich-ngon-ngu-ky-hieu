@@ -75,11 +75,12 @@ const THRESHOLD = 0.65;      // Độ tin cậy tối thiểu (65%)
 const HOLD_MS = 800;         // Thời gian giữ cử chỉ (0,8 giây)
 const BACKGROUND = "Nen_khong_giao_tiep";
 const SIGNS = {
-  Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "Xin_Chao.jpg"],
-  Cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "Cam_On.jpg"],
-  Can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "Can_Giup_Do.jpg"],
-  Dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "Dong_Y.jpg"]
+  Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/Xin_Chao.jpg"],
+  Cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/Cam_On.jpg"],
+  Can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/Can_Giup_Do.jpg"],
+  Dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "https://raw.githubusercontent.com/KhoaaaLuu/dich-ngon-ngu-ky-hieu/main/Dong_Y.jpg"]
 };
+
 
 const $ = id => document.getElementById(id);
 const ctx = $("cam").getContext("2d");
