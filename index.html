@@ -23,6 +23,12 @@ canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:bloc
 #say{font-size:clamp(2rem,6vw,3.2rem);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .bar{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:18px 0 6px}
 #fill{height:100%;width:0;background:var(--sun)}
+.bars{margin-top:14px;text-align:left;font-size:0.85rem;display:flex;flex-direction:column;gap:4px}
+.bars .row{display:flex;align-items:center;gap:8px}
+.bars .name{width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+.bars .track{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bars .meter{height:100%;width:0;background:var(--teal)}
+.bars .pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
 .signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .signs button{text-align:left;padding:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .signs button.active{border-color:var(--sun);border-width:4px;padding:12px}
@@ -49,6 +55,7 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
       <div id="say" aria-live="assertive">Xin mời ra dấu</div>
       <div class="bar"><div id="fill"></div></div>
       <div id="guess" class="soft">Đang chờ cử chỉ</div>
+      <div id="bars" class="bars"></div>
     </div>
   </div>
 
@@ -71,22 +78,30 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
 <script>
 // ====== CẤU HÌNH ======
 const MODEL_URL = "https://teachablemachine.withgoogle.com/models/ouJ-KHLwX/";
-const THRESHOLD = 0.65;      // Độ tin cậy tối thiểu (65%)
-const HOLD_MS = 800;         // Thời gian giữ cử chỉ (0,8 giây)
-const BACKGROUND = "Nen_khong_giao_tiep";
+const THRESHOLD = 0.60;      // Độ tin cậy tối thiểu (60%)
+const HOLD_MS = 700;         // Thời gian giữ cử chỉ (0,7 giây)
+const BACKGROUND = "nen_khong_giao_tiep";
 const SIGNS = {
-  Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "xin chào.jpg"],
-  Cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "cảm ơn.jpg"],
-  Can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "cần giúp đỡ.PNG"],
-  Dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "đồng ý.jpg"]
+  xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "xin chào.jpg"],
+  cam_on:      ["Cảm ơn",       "Cảm ơn bạn rất nhiều!",                       "cảm ơn.jpg"],
+  can_giup_do: ["Cần giúp đỡ",  "Tôi cần giúp đỡ. Bạn giúp tôi được không?",   "cần giúp đỡ.PNG"],
+  dong_y:      ["Đồng ý",       "Vâng, tôi đồng ý.",                           "đồng ý.jpg"]
 };
+
+function norm(s){
+  return String(s).toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+}
 
 const $ = id => document.getElementById(id);
 const ctx = $("cam").getContext("2d");
 const video = document.createElement("video");
 video.muted = true; video.playsInline = true;
 let model, isPose, stream, running = false;
-let candidate = null, since = 0, spoken = null;
+let candidate = null, since = 0, spoken = null, idleSince = 0;
 
 // ====== GIỌNG NÓI ======
 function viVoice(){
@@ -139,22 +154,37 @@ async function predict(){
   return model.predict(posenetOutput);
 }
 
+function renderBars(results){
+  $("bars").innerHTML = results.map(r => {
+    const pct = Math.round(r.probability * 100);
+    return `<div class="row"><span class="name" title="${r.className}">${r.className}</span><span class="track"><span class="meter" style="width:${pct}%"></span></span><span class="pct">${pct}%</span></div>`;
+  }).join("");
+}
+
 function decide(results){
+  renderBars(results);
   const best = results.reduce((a, b) => b.probability > a.probability ? b : a);
-  const label = best.className.trim();
+  const rawLabel = best.className.trim();
+  const key = norm(rawLabel);
   const pct = Math.round(best.probability * 100);
   const sure = best.probability >= THRESHOLD;
-  const sign = sure && SIGNS[label] ? label : null;
+  const sign = sure && SIGNS[key] ? key : null;
   const now = performance.now();
 
-  if (sure && label === BACKGROUND) spoken = null;
+  if (!sign){
+    if (!idleSince) idleSince = now;
+    if ((sure && key === BACKGROUND) || now - idleSince > 1000) spoken = null;
+  } else {
+    idleSince = 0;
+  }
+
   if (sign !== candidate){ candidate = sign; since = now; }
 
   const progress = sign ? Math.min(1, (now - since) / HOLD_MS) : 0;
   $("fill").style.width = progress * 100 + "%";
   $("guess").textContent = sign
     ? `${SIGNS[sign][0]} (${pct}%)`
-    : (SIGNS[label] ? `Gần giống: ${SIGNS[label][0]} (${pct}%)` : "Đang chờ cử chỉ");
+    : (SIGNS[key] ? `Gần giống: ${SIGNS[key][0]} (${pct}%)` : `Đang nhận: ${rawLabel} (${pct}%)`);
   for (const b of $("signs").children) b.classList.toggle("active", b.id === sign);
 
   if (progress === 1 && sign !== spoken){ spoken = sign; announce(sign); }
@@ -184,7 +214,6 @@ function stop(message){
 
 $("start").onclick = async () => {
   if (running) return stop("Đã tắt camera.");
-  // Mở khóa âm thanh trên điện thoại (phải gọi ngay khi người dùng bấm)
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
 
   const url = MODEL_URL.endsWith("/") ? MODEL_URL : MODEL_URL + "/";
@@ -197,17 +226,18 @@ $("start").onclick = async () => {
     model = await (isPose ? tmPose : tmImage).load(url + "model.json", url + "metadata.json");
 
     const labels = model.getClassLabels().map(l => l.trim());
-    const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !labels.includes(k));
+    const normLabels = labels.map(norm);
+    const missing = [...Object.keys(SIGNS), BACKGROUND].filter(k => !normLabels.includes(k));
 
     $("status").textContent = "Đang mở camera…";
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
     video.srcObject = stream;
     await video.play();
 
-    running = true; candidate = spoken = null;
+    running = true; candidate = spoken = null; idleSince = 0;
     $("start").textContent = "Tắt camera";
     $("status").textContent = missing.length
-      ? "Đang nhận diện, nhưng mô hình thiếu lớp: " + missing.join(", ")
+      ? `Mô hình đang có lớp: [${labels.join(", ")}] — còn thiếu: ${missing.join(", ")}`
       : "Đang nhận diện. Hãy ra dấu.";
     loop();
   } catch (e) {
