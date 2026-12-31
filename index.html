@@ -14,10 +14,9 @@ main{max-width:1000px;margin:auto;padding:20px 16px 40px}
 h1{margin:0;font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800}
 p{margin:6px 0}.soft{color:var(--soft)}
 .setup{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
-input[type=url]{flex:1 1 260px;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
 button{font:inherit;cursor:pointer}
-#start{padding:12px 22px;border:0;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600}
-button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#start{padding:12px 28px;border:0;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;font-size:1.05rem}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:12px 0}
 canvas{width:100%;aspect-ratio:1;background:#000;border-radius:18px;display:block}
 .bubble{background:var(--card);border:3px solid var(--teal);border-radius:28px 28px 28px 4px;padding:24px;display:flex;flex-direction:column;justify-content:center;text-align:center;min-height:280px}
@@ -35,10 +34,9 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
 <body>
 <main>
   <h1>Bàn Tay Biết Nói</h1>
-  <p class="soft">Giữ cử chỉ trước camera khoảng 1 giây, máy sẽ nói thay bạn.</p>
+  <p class="soft">Bấm nút bật camera rồi giữ cử chỉ khoảng 1 giây, máy sẽ nói thay bạn.</p>
 
   <div class="setup">
-    <input type="url" id="url" aria-label="Link mô hình Teachable Machine" placeholder="Dán link mô hình: https://teachablemachine.withgoogle.com/models/…/">
     <button id="start">Bật camera</button>
   </div>
   <p id="status" role="status">Chưa bật camera. Bạn có thể bấm các câu bên dưới để nói ngay.</p>
@@ -58,12 +56,11 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
   <p class="soft">Muốn nói lại cùng một câu, hãy hạ tay xuống rồi ra dấu lần nữa.</p>
 
   <details>
-    <summary>Cách tạo mô hình</summary>
+    <summary>Cách cập nhật mô hình</summary>
     <ol>
-      <li>Vào teachablemachine.withgoogle.com, chọn <b>Image Project</b> (nhận rõ ngón tay hơn Pose).</li>
-      <li>Tạo 5 lớp đúng tên: Xin_chao, Cam_on, Can_giup_do, Dong_y, Nen_khong_giao_tiep.</li>
-      <li>Chụp 150–300 ảnh mỗi lớp, nhiều người, nhiều góc và ánh sáng. Lớp "Nền" gồm cảnh trống, ngồi yên, tay đang di chuyển.</li>
-      <li>Bấm Train Model → Export Model → Upload my model, rồi sao chép link.</li>
+      <li>Mở dự án trên teachablemachine.withgoogle.com và thêm ảnh (hoặc quay Webcam) cho đủ 5 lớp: Xin_chao, Cam_on, Can_giup_do, Dong_y, Nen_khong_giao_tiep.</li>
+      <li>Bấm Train Model → Export Model → Update my cloud model.</li>
+      <li>Web sẽ tự dùng bản mô hình mới mà không cần sửa lại link.</li>
     </ol>
   </details>
 </main>
@@ -73,9 +70,9 @@ details{margin-top:20px}summary{cursor:pointer;font-weight:600}
 <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8.6/dist/teachablemachine-pose.min.js"></script>
 <script>
 // ====== CẤU HÌNH ======
-const MODEL_URL = "";        // Dán link mô hình vào đây để khỏi nhập lại
-const THRESHOLD = 0.85;      // Độ tin cậy tối thiểu
-const HOLD_MS = 1200;        // Thời gian giữ cử chỉ
+const MODEL_URL = "https://teachablemachine.withgoogle.com/models/PAWtEZDJN/";
+const THRESHOLD = 0.65;      // Độ tin cậy tối thiểu (65%)
+const HOLD_MS = 800;         // Thời gian giữ cử chỉ (0,8 giây)
 const BACKGROUND = "Nen_khong_giao_tiep";
 const SIGNS = {
   Xin_chao:    ["Xin chào",     "Xin chào! Rất vui được gặp bạn.",             "xin chào.jpg"],
@@ -90,7 +87,6 @@ const video = document.createElement("video");
 video.muted = true; video.playsInline = true;
 let model, isPose, stream, running = false;
 let candidate = null, since = 0, spoken = null;
-$("url").value = MODEL_URL;
 
 // ====== GIỌNG NÓI ======
 function viVoice(){
@@ -146,6 +142,7 @@ async function predict(){
 function decide(results){
   const best = results.reduce((a, b) => b.probability > a.probability ? b : a);
   const label = best.className.trim();
+  const pct = Math.round(best.probability * 100);
   const sure = best.probability >= THRESHOLD;
   const sign = sure && SIGNS[label] ? label : null;
   const now = performance.now();
@@ -156,8 +153,8 @@ function decide(results){
   const progress = sign ? Math.min(1, (now - since) / HOLD_MS) : 0;
   $("fill").style.width = progress * 100 + "%";
   $("guess").textContent = sign
-    ? `${SIGNS[sign][0]} (${Math.round(best.probability * 100)}%)`
-    : "Đang chờ cử chỉ";
+    ? `${SIGNS[sign][0]} (${pct}%)`
+    : (SIGNS[label] ? `Gần giống: ${SIGNS[label][0]} (${pct}%)` : "Đang chờ cử chỉ");
   for (const b of $("signs").children) b.classList.toggle("active", b.id === sign);
 
   if (progress === 1 && sign !== spoken){ spoken = sign; announce(sign); }
@@ -190,9 +187,7 @@ $("start").onclick = async () => {
   // Mở khóa âm thanh trên điện thoại (phải gọi ngay khi người dùng bấm)
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
 
-  let url = $("url").value.trim();
-  if (!url) return $("status").textContent = "Hãy dán link mô hình Teachable Machine trước.";
-  if (!url.endsWith("/")) url += "/";
+  const url = MODEL_URL.endsWith("/") ? MODEL_URL : MODEL_URL + "/";
   $("start").disabled = true;
   try {
     $("status").textContent = "Đang tải mô hình…";
